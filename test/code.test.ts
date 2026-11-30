@@ -124,25 +124,31 @@ test("appScene draws every node and edge, passes the engine's checks, and is det
   assert.equal(scene.nodes.length, model.nodes.length);
   assert.equal(scene.edges.length, model.edges.length);
   assert.deepEqual(validateLesson(scene), []);
-  assert.equal(scene.nodes.find((n) => n.id === "ghost-cache")!.status, "missing");
+  for (const n of model.nodes) if (n.health === "missing") assert.equal(scene.nodes.find((s) => s.id === n.id)!.status, "missing", n.id);
   assert.deepEqual(appScene(model), scene);
   const pos = layout(model.nodes);
   assert.equal(new Set([...pos.values()].map((p) => `${p.x},${p.y}`)).size, pos.size, "no two nodes share a cell");
 });
 
-test("every finding's evidence matches the sample codebase line for line", () => {
-  // The repo the analysis describes: TOUR_REPO_DIR=/path/to/repo npm test, or the bundled sample shop
-  // (also at github.com/Wasif0410/shopfast-demo).
-  const root = process.env.TOUR_REPO_DIR ?? join(import.meta.dirname, "fixtures/shopfast-demo");
+/**
+ * The repo the analysis describes: TOUR_REPO_DIR=/path/to/repo npm test, or the bundled sample shop
+ * (also at github.com/Wasif0410/shopfast-demo) while the tour still shows the sample. A new tour run
+ * without TOUR_REPO_DIR skips the repo checks instead of failing them against the sample shop.
+ */
+const repoRoot = process.env.TOUR_REPO_DIR ?? (model.repo.sample ? join(import.meta.dirname, "fixtures/shopfast-demo") : null);
+const needsRepo = { skip: repoRoot ? false : "run TOUR_REPO_DIR=<path to the analysed repo> npm test to check quotes against it" };
+
+test("every finding's evidence matches the analysed repo line for line", needsRepo, () => {
+  const root = repoRoot!;
   for (const f of model.findings) {
     if (!f.evidence) continue;
     assert.deepEqual(quoteMismatches(root, f.evidence.file, f.evidence.line, f.evidence.snippet), [], f.id);
   }
-  for (const n of model.nodes) for (const file of n.files) assert.doesNotThrow(() => readFileSync(join(root, file)), `${n.id} cites missing ${file}`);
+  for (const n of model.nodes) for (const file of n.files) assert.ok(existsSync(join(root, file)), `${n.id} cites missing ${file}`);
 });
 
-test("every 'Under the hood' block that quotes the repo (label with file:line) matches it line for line", async () => {
-  const root = process.env.TOUR_REPO_DIR ?? join(import.meta.dirname, "fixtures/shopfast-demo");
+test("every 'Under the hood' block that quotes the repo (label with file:line) matches it line for line", needsRepo, async () => {
+  const root = repoRoot!;
   const dir = join(import.meta.dirname, "../src/content/code");
   // Every folder of code lessons, at either depth: src/content/code/<depth>/<mode>/.
   const folders = existsSync(dir)
@@ -164,8 +170,8 @@ test("every 'Under the hood' block that quotes the repo (label with file:line) m
   if (model.repo.sample && existsSync(join(dir, "technical"))) assert.ok(quotes > 0, "the sample lessons quote the repo at least once");
 });
 
-test("every file:line a lesson mentions exists in the repo, and the line is inside the file", async () => {
-  const root = process.env.TOUR_REPO_DIR ?? join(import.meta.dirname, "fixtures/shopfast-demo");
+test("every file:line a lesson mentions exists in the repo, and the line is inside the file", needsRepo, async () => {
+  const root = repoRoot!;
   // Every file in the repo, to resolve a short mention like `page.tsx:27` when only one file has that name.
   const files: string[] = [];
   const walk = (dir: string, rel: string) => {

@@ -41,7 +41,7 @@ It prints one line per plan, with the planner's and writers' models, a cost and 
 node <this folder>/scripts/new-tour.mjs ../<name>-tour --profile code --depth technical --name "<Name>"
 ```
 
-Run it from the folder that holds the thing being visualized, so the tour lands **next to** it, never inside it. It copies only the template, sets the profile, depth and branding, keeps only the matching sample, installs, and picks a free port for the preview (it prints it). Nothing is written outside the tour folder. Don't read the template's source to learn the formats: the profile file, [content/AUTHORING.md](content/AUTHORING.md) and, for code, `src/code/model/types.ts` have everything. Don't touch the user's repo except to read it.
+Run it from inside the repo or folder being visualized, so `../<name>-tour` lands **next to** it, never inside it. It copies only the template, sets the profile, depth and branding, keeps only the matching sample, installs, and picks a free port for the preview (it prints it). Nothing is written outside the tour folder. Don't read the template's source to learn the formats: the profile file, [content/AUTHORING.md](content/AUTHORING.md) and, for code, `src/code/model/types.ts` have everything. Don't touch the user's repo except to read it.
 
 ## 2. Plan (the planner model)
 
@@ -53,10 +53,10 @@ Subject: <repo path or URL, or the topic and the user's sources>. Profile: <code
 Read: <this folder>/profiles/<profile>.md (the "Read" / "Facts first" and "Plan" parts) and <this folder>/content/AUTHORING.md (lesson shape and limits only).
 Then read the subject: for code, the README, manifests, entry points, routes, data layer, config and CI; for general, the sources and the concepts behind them.
 <tour>/PLAN.md, for the builder, must have:
-- Code: parts (id, kind, files, health), flows (from, to, label, latencyMs, callsPerRequest, mainPath; callsPerRequest is a whole number, at least 1: N for a loop of N, and 1 for a call only some requests make, such as a cache miss, with how often in the label), and every finding: type, severity, title, file, 1-based line, the exact snippet copied from that line, whatItIs, whyItMatters, a specific howToFix, and the fix (summary, filesChanged). Only problems you can point to at a line you read.
+- Code: parts (id, kind, files, health): the pieces that run, not components (one `client` for the whole browser app), about 8 in all and at most 3 of the front-end kinds (client, cdn) or of servers plus outside services, since the Errors map stacks each group in one column; files are paths in the repo. Flows (from, to, label, latencyMs, callsPerRequest, mainPath; callsPerRequest is a whole number, at least 1: N for a loop of N, and 1 for a call only some requests make, such as a cache miss, with how often in the label), and every finding: type, severity, title, file, 1-based line, the exact snippet copied from that line with its leading whitespace (the check compares it character for character), whatItIs, whyItMatters, a specific howToFix, and the fix (summary, filesChanged). Only problems you can point to at a line you read.
 - General: the facts, one per line, each with its source.
 - Concepts (both): the general knowledge the lessons teach, one per line, each with a source.
-- The lesson list: per tab, in order: id, title, level, findingId (code).
+- The lesson list: per tab, in order: chapter (id and title), id, title, level, findingId (code).
 Then one file per tab, <tour>/plan/<tab>.md (learn, errors, improve; general: learn only), each complete on its own so its writer reads nothing else:
 - each lesson: id, title, level, findingId (code), summary, the 3-5 learn items, the nodes (id, shape, icon, label, size, tone, rough x/y) and edges, and one line per step: tag, what appears, the point it makes, any number with its working;
 - every fact, concept (with its source), finding (file:line and exact snippet) and model number those lessons use, copied in, not referred to; every derived number written as its sum (`50 × 4 ms = 200 ms`).
@@ -66,7 +66,7 @@ Read PLAN.md once. If something is missing or a finding has no exact line, send 
 
 ## 3. Build (you)
 
-Follow your profile file's build parts, from PLAN.md:
+Follow your profile file's build parts, from PLAN.md, in this order: the model and the facts first, since every writer's checks read them.
 - **Code:** write `src/code/model/data/app-model.json` (schema: `src/code/model/types.ts`), replacing the sample. Never edit `test/` for a new tour: the engine tests use their own copy of the sample.
 - **Facts:** write `content/FACTS.md`, every line with `(source: …)` (the validator checks).
 - **Lessons:** as data, following [content/AUTHORING.md](content/AUTHORING.md), one file each, listed in `chapters.ts`; delete the sample lessons you replace. Up to about 6 lessons, write them yourself. More than that, start one subagent per tab, all at once, on the plan's writer model (`model: "sonnet"`; budget: `"haiku"`), with this brief (it keeps each writer's context small, which is most of its cost):
@@ -85,7 +85,7 @@ Then run `npm run validate`, `npm run layout` and `npm run numbers` in <tour> an
 ## 4. Verify (code only)
 
 In the tour folder:
-1. `npm run verify`: type check; the lesson rules (depth shape, levels, limits); every fact sourced; every finding has its lesson; the layout of every step at desktop and phone size (`npm run layout`); every written sum (`npm run numbers`); unit tests; the builds. All must pass. Layout warnings: show fewer models at once or move them closer.
+1. `npm run verify`: type check; the lesson rules (depth shape, levels, limits); every fact sourced; every finding has its lesson; the layout of every step at desktop and phone size (`npm run layout`); every written sum (`npm run numbers`); unit tests (for a new code tour, the repo checks skip here and run in 2); the builds. All must pass. Layout warnings: show fewer models at once or move them closer.
 2. Code: `TOUR_REPO_DIR=<path to the repo> npm test` proves every quoted snippet matches the repo line for line, and every `file:line` a lesson names exists.
 3. **Check the facts. Don't skip this:** in past runs it is where the remaining mistakes were, and code can't catch them.
    - Each number `npm run numbers` lists as not in the sources: find it in the plan's working, or fix or remove it.
