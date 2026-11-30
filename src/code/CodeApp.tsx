@@ -19,7 +19,7 @@ export default function CodeApp() {
 }
 
 function CodeDashboard() {
-  const { model, fixStatus, source } = useCode();
+  const { model, fixStatus } = useCode();
   const counts = openCounts(model, fixStatus);
 
   const extras: DashboardExtras = {
@@ -34,7 +34,7 @@ function CodeDashboard() {
       return finding ? <FindingCard finding={finding} compact /> : undefined;
     },
     repo: { name: model.repo.name, url: model.repo.url },
-    sample: source === "mock",
+    sample: model.repo.sample === true,
   };
   return <Dashboard extras={extras} />;
 }

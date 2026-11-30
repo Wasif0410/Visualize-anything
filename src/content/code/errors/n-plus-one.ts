@@ -156,7 +156,7 @@ export const lesson: Lesson = {
         "A **cache** keeps the product list in fast memory for 60 s, so most visits never touch the database at all.",
         "Together, a page at 10,000 users drops to **about 90 ms** (estimate), and the database stays healthy.",
       ],
-      callout: { kind: "good", title: "Apply fix", text: "Blueprint opens a pull request that changes `app/api/products/route.ts` and adds `lib/cache.ts`." },
+      callout: { kind: "good", title: "Fix prompt", text: "The prompt asks your agent to change `app/api/products/route.ts` and add `lib/cache.ts`. **Preview on map** shows the result first." },
       changes: ["Product list cached for 60 s in `lib/cache.ts`"],
       add: ["ghost-cache", "e-server-cache"],
       focus: ["server", "ghost-cache", "db", "e-server-cache", "e-server-db-batch"],
@@ -175,7 +175,7 @@ export const lesson: Lesson = {
       tag: "overview",
       body: [
         "The route made one database call per product: an **N+1 query** at `app/api/products/route.ts:7`. Harmless at 10 users, about 4.1 s per page at 10,000.",
-        "One batched query plus a 60-second cache brings it to about 90 ms. Apply fix opens the pull request.",
+        "One batched query plus a 60-second cache brings it to about 90 ms. **Fix prompt** hands the change to your agent.",
       ],
       flows: [
         { edge: "e-client-server", kind: "request", count: 2, speed: 2 },

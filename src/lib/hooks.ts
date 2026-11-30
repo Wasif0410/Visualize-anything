@@ -55,12 +55,12 @@ function write(key: string, value: unknown) {
 
 /** Highest step reached per lesson, remembered in this browser only. */
 export function useProgress() {
-  const [progress, setProgress] = useState<Record<string, number>>(() => read("blueprint-progress", {}));
+  const [progress, setProgress] = useState<Record<string, number>>(() => read("va-progress", {}));
   const mark = useCallback((lessonId: string, step: number) => {
     setProgress((p) => {
       if ((p[lessonId] ?? -1) >= step) return p;
       const next = { ...p, [lessonId]: step };
-      write("blueprint-progress", next);
+      write("va-progress", next);
       return next;
     });
   }, []);
@@ -71,13 +71,13 @@ export type Theme = "light" | "dark";
 
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(() => {
-    const saved = read<Theme | null>("blueprint-theme", null);
+    const saved = read<Theme | null>("va-theme", null);
     if (saved) return saved;
     return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    write("blueprint-theme", theme);
+    write("va-theme", theme);
   }, [theme]);
   return { theme, toggle: () => setTheme((t) => (t === "dark" ? "light" : "dark")) };
 }

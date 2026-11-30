@@ -63,7 +63,8 @@ export interface Finding {
   conceptId?: string;
 }
 
-export type FixStatus = "available" | "applying" | "pr_open" | "merged" | "failed";
+/** "previewing": the map shows the app as it would be with this fix in (a simulation; nothing is changed). */
+export type FixStatus = "available" | "previewing";
 
 export interface FixPatch {
   nodes?: (Partial<AppNode> & { id: string })[];
@@ -78,8 +79,6 @@ export interface Fix {
   title: string;
   summary: string;
   filesChanged: string[];
-  status: FixStatus;
-  prUrl?: string;
   /** What the model looks like once the fix is in, so the map can show before/after. */
   after: FixPatch;
 }
@@ -94,7 +93,8 @@ export interface Score {
 
 export interface AppModel {
   analysisId: string;
-  repo: { url: string; name: string; branch: string; analyzedAt: string };
+  /** `sample`: bundled demo data, not an analysis of a real repo (the top bar says so). */
+  repo: { url: string; name: string; branch: string; analyzedAt: string; sample?: boolean };
   overview?: string;
   nodes: AppNode[];
   edges: AppEdge[];

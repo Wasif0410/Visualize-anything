@@ -120,7 +120,7 @@ export const lesson: Lesson = {
       tag: "solution",
       body: [
         "With staging in place, a change lands on the preview first. Once it looks right there, it is promoted to the live app.",
-        "Blueprint can't apply this one for you yet. The finding card beside the lesson lists the steps.",
+        "There's no map preview for this one. **Fix prompt** on the card beside the lesson gives your agent the steps.",
       ],
       changes: ["Every pull request gets a private preview", "The live app only gets changes that worked on staging"],
       add: ["e-staging-server"],
