@@ -6,7 +6,6 @@
  */
 :root {
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-sans: var(--font-mono);
 
   --paper: #f4ebe0;
   --sheet: #f9f2e8;
@@ -25,44 +24,22 @@
   --green-ink: #2a5a1f;
   --violet: #e7ddf5;
   --violet-ink: #4f3a8c;
-  --orange: #fcdcbd;
   --amber-pill: #f6e6c9;
   --mint: #dff0de;
   --rust: #d0683a;
-  --blue-pill: #dfeaf8;
   --pop: 1.5px 2.5px 0 var(--ink);
   --pop-sm: 1px 1.5px 0 var(--ink-2);
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 0 rgba(80, 60, 35, 0.06), 0 10px 22px -16px rgba(80, 60, 35, 0.35);
-  --radius: 12px;
 
   /* Scene: ink, floor, shadows and materials */
-  --ink-line: #211e1b;
-  --shadow-ink: #5a4224;
   --grid-line: rgba(120, 96, 66, 0.16);
-  --edge-ink: #46413b;
   --card-fill: #fbf6ef;
-  --slab-top-a: #f7f0e7; --slab-top-b: #efe6da;
-  --slab-side-a: #e9dfd2; --slab-side-b: #e0d4c4; --slab-side-c: #d6c8b6;
-  --metal-top-a: #f1efec; --metal-top-b: #e2dfda;
-  --metal-side-a: #cfcbc4; --metal-side-b: #bdb8b0;
-  --key: #fbfaf8; --key-edge: #b9b2a8;
-  --bezel: #3a3733; --bezel-edge: #26231f;
-  --glass: #f7f3ee; --glass-bar: #ebe5dc; --glass-line: #d8d0c4;
-  --screen-a: #e3d6f3; --screen-b: #c9b5e6;
   --dot-request: rgb(243, 180, 127);
   --dot-response: rgb(159, 210, 143);
   --dot-secure: #c3b0ea;
   --dot-event: #f6cd82;
 
   /* Tones: top gradient (a→b), side shades left / front / right, ink */
-  --t-blue-top-a: #e3eefb;   --t-blue-top-b: #cfe1f6;   --t-blue-side-a: #bed4f0;   --t-blue-side-b: #aac6ea;   --t-blue-side-c: #97b7e2;   --t-blue-ink: #1f4f86;
-  --t-lime-top-a: #eef5d6;   --t-lime-top-b: #dfedb9;   --t-lime-side-a: #cfe39d;   --t-lime-side-b: #bfd886;   --t-lime-side-c: #aecb70;   --t-lime-ink: #3e5410;
-  --t-violet-top-a: #f3ecfa; --t-violet-top-b: #e5d9f4; --t-violet-side-a: #d8c9ef; --t-violet-side-b: #cab8e7; --t-violet-side-c: #baa5de; --t-violet-ink: #4d3486;
-  --t-amber-top-a: #fff1d9;  --t-amber-top-b: #fde3b6;  --t-amber-side-a: #fbd598;  --t-amber-side-b: #f5c67e;  --t-amber-side-c: #edb666;  --t-amber-ink: #7a4a07;
-  --t-green-top-a: #e5f3dc;  --t-green-top-b: #d2e9c3;  --t-green-side-a: #c3e1b2;  --t-green-side-b: #b2d69e;  --t-green-side-c: #a0ca8a;  --t-green-ink: #24521c;
-  --t-rose-top-a: #fde8ea;   --t-rose-top-b: #f8d3d8;   --t-rose-side-a: #f2bfc6;   --t-rose-side-b: #eaacb5;   --t-rose-side-c: #e099a3;   --t-rose-ink: #852231;
-  --t-teal-top-a: #ddf3f1;   --t-teal-top-b: #c6e9e6;   --t-teal-side-a: #b0dfdb;   --t-teal-side-b: #9bd3ce;   --t-teal-side-c: #86c6c0;   --t-teal-ink: #145e57;
-  --t-slate-top-a: #f1efec;  --t-slate-top-b: #e3e0db;  --t-slate-side-a: #d5d1ca;  --t-slate-side-b: #c6c1b9;  --t-slate-side-c: #b7b1a8;  --t-slate-ink: #3a3631;
 
   color-scheme: light;
 }
@@ -86,19 +63,13 @@
   --violet: #3a2f52;
   --violet-ink: #e2d6fb;
   --amber-pill: #4a3a1c;
-  --blue-pill: #22344c;
   --mint: #22382a;
   --pop: 1.5px 2.5px 0 #000;
   --pop-sm: 1px 1.5px 0 #000;
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 22px -16px rgba(0, 0, 0, 0.7);
 
-  --ink-line: #0b0a08;
-  --shadow-ink: #000;
   --grid-line: rgba(255, 240, 220, 0.07);
-  --edge-ink: #c9bfb0;
   --card-fill: #f4ede3;
-  --slab-top-a: #3a352d; --slab-top-b: #332e27;
-  --slab-side-a: #2c2822; --slab-side-b: #26221d; --slab-side-c: #201d18;
 
   color-scheme: dark;
 }
@@ -244,45 +215,9 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
 }
 .ctrl-btn:active { transform: translateY(1px); box-shadow: none; }
 .scene-box { position: relative; flex: 1; min-height: 0; margin: 0 12px; }
-.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .legend { display: flex; gap: 14px; padding: 7px 14px 10px; flex: none; font-size: 11px; line-height: 13px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 9px; height: 9px; border-radius: 50%; border: 1.3px solid var(--ink-2); }
-
-/* scene elements */
-.node, .node-label, .edge-g {
-  transition: opacity .5s ease, transform .7s cubic-bezier(.2, .9, .25, 1.12);
-  transform-box: view-box;
-}
-.node[data-state="hidden"], .node-label[data-state="hidden"], .edge-g[data-state="hidden"] { opacity: 0; transform: translateY(-26px); pointer-events: none; }
-.node[data-state="dim"], .node-label[data-state="dim"], .edge-g[data-state="dim"] { opacity: .32; }
-.node[data-state="on"], .node-label[data-state="on"], .edge-g[data-state="on"] { opacity: 1; transform: translateY(0); }
-.node[data-state="hidden"] { transform: translateY(-34px) scale(.96); }
-.node--new { animation: land .75s cubic-bezier(.2, .9, .25, 1.25) both; }
-.node--focus .node__glow { opacity: 1; }
-.node__glow { opacity: 0; transition: opacity .4s; }
-
-.edge { fill: none; stroke: var(--edge-ink); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.edge--dashed { stroke-dasharray: 6 7; }
-.edge--dotted { stroke-dasharray: 1.5 6; stroke-width: 2.3; }
-.edge--solid { stroke: var(--ink-line); stroke-width: 2.1; }
-.edge-g[data-state="on"] .edge--dashed, .edge-g[data-state="on"] .edge--dotted { animation: march 1.4s linear infinite; }
-.paused .edge-g .edge { animation-play-state: paused !important; }
-.edge-draw { animation: draw .7s ease-out both; }
-
-.pill rect.pill__bg { fill: var(--card-fill); stroke: var(--ink-line); stroke-width: 1.4; }
-.pill rect.pill__shadow { fill: var(--ink-line); }
-.pill text { fill: #1d1b18; font-family: var(--font-mono); }
-.pill .pill__sub { fill: #6f6961; }
-.pill--accent rect.pill__bg { fill: var(--violet-pill, #e7ddf5); }
-.pill--zone rect.pill__bg { fill: var(--card-fill); stroke-dasharray: 3 3; }
-.badge { animation: badge-in .5s cubic-bezier(.2, .9, .25, 1.35) both; transform-box: fill-box; transform-origin: center bottom; }
-
-.dot { stroke: var(--ink-line); stroke-width: 1.5; }
-.dot--request { fill: var(--dot-request); }
-.dot--response { fill: var(--dot-response); }
-.dot--secure { fill: var(--dot-secure); }
-.dot--event { fill: var(--dot-event); }
 
 /* stepper inside the main card */
 .stepper { padding: 12px 6px 0; margin-top: 0; }
@@ -376,12 +311,9 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
 .skip:focus { left: 10px; }
 
 @keyframes march { to { stroke-dashoffset: -26; } }
-@keyframes draw { from { stroke-dashoffset: var(--len, 400); } to { stroke-dashoffset: 0; } }
 @keyframes tick { 0% { transform: scale(.85); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes badge-in { from { opacity: 0; transform: translateY(8px) scale(.8); } to { opacity: 1; transform: none; } }
-@keyframes land { 0% { transform: translateY(-34px); opacity: 0; } 70% { transform: translateY(3px); opacity: 1; } 100% { transform: translateY(0); } }
 @keyframes slide-in { from { transform: translateX(-100%); } to { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -444,7 +376,6 @@ main { min-width: 0; }
 
 .szone { transition: opacity .45s ease; }
 .szone path { transition: d .6s cubic-bezier(.2, .8, .25, 1); }
-.szone__labelpos { transition: transform .6s cubic-bezier(.2, .8, .25, 1); }
 .szone__fill { opacity: .5; }
 :root[data-theme="dark"] .szone__fill { opacity: .16; }
 .szone__label { font-size: 12.5px; font-weight: 800; letter-spacing: .09em; opacity: .78; }
@@ -538,8 +469,6 @@ main { min-width: 0; }
 .mode-placeholder h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.4px; }
 .mode-placeholder p { margin: 0; color: var(--muted); font-size: 13.5px; }
 .boot { min-height: 100vh; display: grid; place-content: center; gap: 10px; text-align: center; font-size: 14px; color: var(--muted); background: var(--paper); }
-.boot--error strong { color: var(--ink); font-size: 16px; }
-.boot--error .btn { justify-self: center; }
 @media (max-width: 1100px) { .repo-pill { display: none; } }
 /* Narrower screens: the top bar sheds the credit and the search label first; the mode tabs always stay. */
 @media (max-width: 1280px) {

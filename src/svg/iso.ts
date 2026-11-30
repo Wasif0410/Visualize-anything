@@ -59,8 +59,6 @@ function toward(from: Pt, to: Pt, dist: number): Pt {
   return { x: from.x + dx * k, y: from.y + dy * k };
 }
 
-export const lerp = (a: Pt, b: Pt, t: number): Pt => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-
 /**
  * The drawable faces of a box, ready for flat detail. Each returns the SVG
  * transform plus the face's size in px; draw inside it with 0 ≤ x ≤ width,

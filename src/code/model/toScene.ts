@@ -1,4 +1,4 @@
-import type { IconName, Lesson, NodeStatus, SceneEdge, SceneNode, Tone } from "../../types";
+import type { IconName, Lesson, SceneEdge, SceneNode, Tone } from "../../types";
 import type { ModelKind } from "../../lib/modelKind";
 import { faceLabelled, modelFor } from "../../lib/modelKind";
 import { arrange } from "../../lib/arrange";
@@ -143,11 +143,4 @@ export function appScene(model: Pick<AppModel, "analysisId" | "repo" | "nodes" |
 /** Every id in the scene, for a SceneState that shows it all. */
 export function allIds(scene: Lesson): Set<string> {
   return new Set([...scene.nodes.map((n) => n.id), ...scene.edges.map((e) => e.id)]);
-}
-
-/** Base statuses straight from the model's health (ghosts stay ghosts). */
-export function baseStatus(model: Pick<AppModel, "nodes">): Record<string, NodeStatus> {
-  const out: Record<string, NodeStatus> = {};
-  for (const n of model.nodes) if (n.health !== "ok") out[n.id] = n.health;
-  return out;
 }

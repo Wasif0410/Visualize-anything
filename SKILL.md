@@ -15,7 +15,9 @@ You build a tour: a Vite + React site where each lesson is an isometric diagram 
 
 ## 1. Set up the project
 
-1. Copy this folder to a new folder **next to** the thing being visualized, never inside it (e.g. `../<name>-tour/`). Skip `.git`, `node_modules` and `dist`. Don't touch the user's repo except to read it.
+1. Make a new folder **next to** the thing being visualized, never inside it (e.g. `../<name>-tour/`), and copy **only the template** into it:
+   `src/`, `content/`, `scripts/`, `test/`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `.env`, `.env.code`, `.gitignore`, `.nvmrc`.
+   The rest of this folder (this file, `profiles/`, `DESIGN.md`, `README.md`, `docs/`, `.github/`, the license and community files) is the skill and its repository: read it from here, don't copy it. Don't touch the user's repo except to read it.
 2. In the copy:
    - `.env`: `VITE_PROFILE=code` or `VITE_PROFILE=general`.
    - `src/site.config.ts`: name, accent, title, credit. `index.html`: `<title>` and description.

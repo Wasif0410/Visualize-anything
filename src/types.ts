@@ -56,8 +56,6 @@ export interface SceneNode {
   members?: string[];
   /** Pick the model directly instead of from shape + icon (e.g. "app" for the main application itself). */
   model?: ModelKind;
-  /** Set by the tidy layout: zone w/h run along the screen axes instead of the floor axes. */
-  axes?: "screen";
   /** Starting status; steps can change it with `Step.status`. */
   status?: NodeStatus;
 }
