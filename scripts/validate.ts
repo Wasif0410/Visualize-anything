@@ -1,6 +1,7 @@
 /**
- * Content checks for every lesson, in both profiles. Run: npm run validate
- * Fails (exit 1) on broken references, overlaps, overlong text and banned wording.
+ * Content checks for every lesson, in both profiles and both depths. Run: npm run validate
+ * Fails (exit 1) on broken references, overlaps, overlong text, banned wording, and lessons that
+ * don't follow their depth's shape (content/AUTHORING.md, "Two depths").
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,45 +12,49 @@ import { validateLesson, viewAt } from "../src/lib/lessonState";
 import { arrange, GAP } from "../src/lib/arrange";
 import { faceLabelled, footprint, modelFor } from "../src/lib/modelKind";
 
-// One folder per profile and mode (see src/content/index.ts). A folder that doesn't exist is skipped.
-const FOLDERS = ["general/learn", "code/learn", "code/errors", "code/improve"] as const;
+type Depth = "overview" | "technical";
+// One folder per profile, depth and mode (see src/content/index.ts). A folder that doesn't exist is skipped.
+const FOLDERS = (["overview", "technical"] as const).flatMap((depth) =>
+  ["general/learn", "code/learn", "code/errors", "code/improve"].map((f) => {
+    const [profile, mode] = f.split("/");
+    return { depth, profile, mode, path: `${profile}/${depth}/${mode}` };
+  }));
 const LEVELS: Level[] = ["Beginner", "Intermediate", "Advanced"];
 /** Steps that explain the mechanism. A lesson needs at least two. */
 const EXPLAIN: StepTag[] = ["how it works", "solution", "security", "partner", "quality"];
-const lessons: Lesson[] = [];
-const chapterIds = new Set<string>();
+/** The technical arc's extra parts. Technical lessons need each one; overview lessons use none. */
+const ARC: StepTag[] = ["case", "trade-off", "insight"];
+const lessons: { lesson: Lesson; depth: Depth; listed: boolean; name: string }[] = [];
 const problems: string[] = [];
 const warn: string[] = [];
 
 for (const folder of FOLDERS) {
-  const dir = join(import.meta.dirname, "..", "src", "content", folder);
+  const dir = join(import.meta.dirname, "..", "src", "content", folder.path);
   if (!existsSync(dir)) continue;
-  const profile = folder.split("/")[0];
   const chaptersFile = join(dir, "chapters.ts");
-  if (!existsSync(chaptersFile)) { problems.push(`${folder}: missing chapters.ts`); continue; }
+  if (!existsSync(chaptersFile)) { problems.push(`${folder.path}: missing chapters.ts`); continue; }
   const { chapters } = (await import(pathToFileURL(chaptersFile).href)) as { chapters: Chapter[] };
-  const here = new Set<string>();
+  const listed = new Set(chapters.flatMap((c) => c.lessons));
+  const here = new Map<string, Lesson>();
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts") && x !== "chapters.ts")) {
     const mod = (await import(pathToFileURL(join(dir, f)).href)) as { lesson?: Lesson };
-    if (!mod.lesson) { problems.push(`${folder}/${f}: no exported \`lesson\``); continue; }
-    if (`${mod.lesson.id}.ts` !== f) problems.push(`${folder}/${f}: lesson.id "${mod.lesson.id}" should match the file name`);
-    // Ids are unique within a profile (search and routing look lessons up by id).
-    const key = `${profile}:${mod.lesson.id}`;
-    if (chapterIds.has(`seen:${key}`)) problems.push(`${folder}/${f}: lesson id "${mod.lesson.id}" is used twice in the ${profile} profile`);
-    chapterIds.add(`seen:${key}`);
-    here.add(mod.lesson.id);
-    lessons.push(arrange(mod.lesson));
+    if (!mod.lesson) { problems.push(`${folder.path}/${f}: no exported \`lesson\``); continue; }
+    if (`${mod.lesson.id}.ts` !== f) problems.push(`${folder.path}/${f}: lesson.id "${mod.lesson.id}" should match the file name`);
+    // Ids are unique within a profile and depth (search and routing look lessons up by id).
+    const twin = lessons.find((x) => x.depth === folder.depth && x.name.startsWith(`${folder.profile}/`) && x.lesson.id === mod.lesson!.id);
+    if (twin) problems.push(`${folder.path}/${f}: lesson id "${mod.lesson.id}" is used twice in ${folder.profile}/${folder.depth}`);
+    here.set(mod.lesson.id, mod.lesson);
+    lessons.push({ lesson: arrange(mod.lesson), depth: folder.depth, listed: listed.has(mod.lesson.id), name: `${folder.profile}/${folder.depth}/${mod.lesson.id}` });
   }
-  for (const c of chapters) for (const id of c.lessons) {
-    chapterIds.add(id);
-    if (!here.has(id)) problems.push(`${folder}/chapters.ts: lists "${id}" but there is no ${folder}/${id}.ts`);
+  for (const id of listed) {
+    if (!here.has(id)) problems.push(`${folder.path}/chapters.ts: lists "${id}" but there is no ${folder.path}/${id}.ts`);
   }
   // Learn tabs are a ladder: in chapter order, a lesson never assumes less than the one before it.
-  if (folder.endsWith("/learn")) {
-    const order = chapters.flatMap((c) => c.lessons).map((id) => lessons.find((l) => l.id === id && here.has(id))).filter((l) => l !== undefined);
+  if (folder.mode === "learn") {
+    const order = chapters.flatMap((c) => c.lessons).map((id) => here.get(id)).filter((l) => l !== undefined);
     for (let i = 1; i < order.length; i++) {
       if (LEVELS.indexOf(order[i].level) < LEVELS.indexOf(order[i - 1].level)) {
-        problems.push(`${folder}: "${order[i].id}" (${order[i].level}) comes after "${order[i - 1].id}" (${order[i - 1].level}); order Learn lessons Beginner → Intermediate → Advanced`);
+        problems.push(`${folder.path}: "${order[i].id}" (${order[i].level}) comes after "${order[i - 1].id}" (${order[i - 1].level}); order Learn lessons Beginner → Intermediate → Advanced`);
       }
     }
   }
@@ -82,32 +87,32 @@ if (existsSync(modelFile)) {
 const BANNED = /\b(recommend\w*|advice|advise\w*|guarantee\w*|best rate|optimal|always the cheapest|never fails|100% secure|unhackable)\b/i;
 
 
-for (const l of lessons) {
-  problems.push(...validateLesson(l));
-  if (!chapterIds.has(l.id)) problems.push(`${l.id}: not listed in its folder's chapters.ts`);
-  if (l.steps.length < 7 || l.steps.length > 12) problems.push(`${l.id}: ${l.steps.length} steps (want 7–12)`);
-  if (l.learn.length < 3 || l.learn.length > 5) problems.push(`${l.id}: ${l.learn.length} learn items (want 3–5)`);
-  if (l.summary.length > 140) problems.push(`${l.id}: summary is ${l.summary.length} chars (max 140)`);
+for (const { lesson: l, depth, listed, name } of lessons) {
+  problems.push(...validateLesson(l).map((p) => `${depth}/${p}`));
+  if (!listed) problems.push(`${name}: not listed in its folder's chapters.ts`);
+  if (l.steps.length < 7 || l.steps.length > 12) problems.push(`${name}: ${l.steps.length} steps (want 7–12)`);
+  if (l.learn.length < 3 || l.learn.length > 5) problems.push(`${name}: ${l.learn.length} learn items (want 3–5)`);
+  if (l.summary.length > 140) problems.push(`${name}: summary is ${l.summary.length} chars (max 140)`);
 
   const solids = l.nodes.filter((n) => n.shape !== "zone");
   for (const n of solids) {
     const faceLabel = faceLabelled(modelFor(n));
-    if (faceLabel && n.label.length > 12) problems.push(`${l.id}: node ${n.id} label "${n.label}" > 12 chars (it sits on the shape's front face)`);
-    if (faceLabel && (n.sublabel?.length ?? 0) > 14) problems.push(`${l.id}: node ${n.id} sublabel "${n.sublabel}" > 14 chars`);
-    if (!faceLabel && n.label.length > 22) problems.push(`${l.id}: node ${n.id} label > 22 chars`);
-    if ((n.sublabel?.length ?? 0) > 28) problems.push(`${l.id}: node ${n.id} sublabel > 28 chars`);
+    if (faceLabel && n.label.length > 12) problems.push(`${name}: node ${n.id} label "${n.label}" > 12 chars (it sits on the shape's front face)`);
+    if (faceLabel && (n.sublabel?.length ?? 0) > 14) problems.push(`${name}: node ${n.id} sublabel "${n.sublabel}" > 14 chars`);
+    if (!faceLabel && n.label.length > 22) problems.push(`${name}: node ${n.id} label > 22 chars`);
+    if ((n.sublabel?.length ?? 0) > 28) problems.push(`${name}: node ${n.id} sublabel > 28 chars`);
   }
   for (let i = 0; i < solids.length; i++) for (let j = i + 1; j < solids.length; j++) {
     const a = solids[i], b = solids[j];
     // Footprints must keep at least most of the layout gap between them (room for links and name pills).
     const fa = footprint(a), fb = footprint(b);
     const gx = Math.abs(a.x - b.x) - (fa.w + fb.w) / 2, gy = Math.abs(a.y - b.y) - (fa.d + fb.d) / 2;
-    if (Math.max(gx, gy) < GAP * 0.9) problems.push(`${l.id}: nodes ${a.id} and ${b.id} too close (gap ${Math.max(gx, gy).toFixed(2)})`);
+    if (Math.max(gx, gy) < GAP * 0.9) problems.push(`${name}: nodes ${a.id} and ${b.id} too close (gap ${Math.max(gx, gy).toFixed(2)})`);
   }
-  for (const e of l.edges) if ((e.label?.length ?? 0) > 24) problems.push(`${l.id}: edge ${e.id} label > 24 chars`);
+  for (const e of l.edges) if ((e.label?.length ?? 0) > 24) problems.push(`${name}: edge ${e.id} label > 24 chars`);
 
   l.steps.forEach((s, i) => {
-    const where = `${l.id} step ${i + 1}`;
+    const where = `${name} step ${i + 1}`;
     if (s.short.length > 14) problems.push(`${where}: short "${s.short}" > 14 chars`);
     if (s.title.length > 48) problems.push(`${where}: title > 48 chars`);
     if (s.body.length < 1 || s.body.length > 2) problems.push(`${where}: ${s.body.length} paragraphs (want 1–2)`);
@@ -137,22 +142,28 @@ for (const l of lessons) {
     if (m) problems.push(`${where}: wording "${m[0]}" (overclaims; see BANNED in scripts/validate.ts)`);
     if (i > 0 && !s.add && !s.focus && !s.flows && !s.badges && !s.metrics && !s.status) warn.push(`${where}: changes nothing in the scene`);
   });
-  // The arc (content/AUTHORING.md, "The arc"): what makes a lesson teach rather than just describe.
+  // The lesson's shape (content/AUTHORING.md, "Two depths"). Both depths open with the situation, explain
+  // it in two or more steps and close with a recap that ticks every learn item.
   const tags = l.steps.map((s) => s.tag);
   const count = (t: StepTag) => tags.filter((x) => x === t).length;
-  if (tags[0] !== "problem" && tags[0] !== "overview") problems.push(`${l.id}: open with a "problem" or "overview" step (step 1 is "${tags[0]}")`);
-  if (tags.at(-1) !== "recap") problems.push(`${l.id}: end with a "recap" step`);
-  if (count("recap") > 1) problems.push(`${l.id}: only the last step is a "recap"`);
-  if (tags.filter((t) => EXPLAIN.includes(t)).length < 2) problems.push(`${l.id}: needs at least 2 steps that explain how it works (${EXPLAIN.join(", ")})`);
-  for (const t of ["case", "trade-off", "insight"] as const) {
-    if (count(t) < 1) problems.push(`${l.id}: needs a "${t}" step (see "The arc" in content/AUTHORING.md)`);
-  }
+  if (tags[0] !== "problem" && tags[0] !== "overview") problems.push(`${name}: open with a "problem" or "overview" step (step 1 is "${tags[0]}")`);
+  if (tags.at(-1) !== "recap") problems.push(`${name}: end with a "recap" step`);
+  if (count("recap") > 1) problems.push(`${name}: only the last step is a "recap"`);
+  if (tags.filter((t) => EXPLAIN.includes(t)).length < 2) problems.push(`${name}: needs at least 2 steps that explain how it works (${EXPLAIN.join(", ")})`);
   const ticked = viewAt(l, l.steps.length - 1).ticks;
-  l.learn.forEach((item, k) => !ticked.has(k) && problems.push(`${l.id}: learn item ${k + 1} ("${item}") is never ticked`));
+  l.learn.forEach((item, k) => !ticked.has(k) && problems.push(`${name}: learn item ${k + 1} ("${item}") is never ticked`));
   const deep = l.steps.filter((s) => s.deeper).length;
-  if (deep < 1) problems.push(`${l.id}: give at least one step an "Under the hood" section (step.deeper)`);
+  if (depth === "technical") {
+    // The arc: what makes a lesson teach rather than just describe.
+    for (const t of ARC) if (count(t) < 1) problems.push(`${name}: needs a "${t}" step (see "The arc" in content/AUTHORING.md)`);
+    if (deep < 1) problems.push(`${name}: give at least one step an "Under the hood" section (step.deeper)`);
+  } else {
+    // Overview stays a plain story: no case / trade-off / insight steps, no Under the hood.
+    for (const t of ARC) if (count(t) > 0) problems.push(`${name}: "${t}" steps belong to technical tours; an overview tells the story plainly`);
+    if (deep > 0) problems.push(`${name}: overview lessons have no "Under the hood" sections (step.deeper)`);
+  }
   // Label overlaps are resolved live in the scene (src/svg/Scene.tsx), so they are not checked here.
-  if (!l.steps.some((s) => s.flows?.length)) warn.push(`${l.id}: no animated flows at all`);
+  if (!l.steps.some((s) => s.flows?.length)) warn.push(`${name}: no animated flows at all`);
 }
 
 for (const w of warn) console.warn(`warn  ${w}`);

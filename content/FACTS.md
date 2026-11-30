@@ -11,6 +11,8 @@ The example lessons describe a fictional bookstore, so the facts below are made 
 - The website's **Sign in** link opens the app. _(source: example)_
 - Only the Orders module calls the card partner and holds its secret key; Orders also keeps the cart. _(source: example)_
 - The Messages module sends order receipts by email; nothing comes back through it. _(source: example)_
+- When Orders records an order it checks the price again and reserves the book. _(source: example)_
+- The modules share one platform layer: settings, logging and safety checks. _(source: example)_
 
 ## Partners
 - A card payment partner charges cards; the shop never stores card numbers. _(source: example)_
