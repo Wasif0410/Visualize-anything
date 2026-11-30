@@ -35,15 +35,18 @@ Run it from the folder that holds the thing being visualized, so the tour lands 
 Start one subagent with `model: "opus"` and this brief, filled in:
 
 ```text
-Plan a /visualize-anything tour. Don't write code or lessons; write the plan to <tour>/PLAN.md and reply "done".
+Plan a /visualize-anything tour. Don't write code or lessons; write the plan files below and reply "done".
 Subject: <repo path or URL, or the topic and the user's sources>. Profile: <code|general>. Depth: <overview|technical>.
 Read: <this folder>/profiles/<profile>.md (the "Read" / "Facts first" and "Plan" parts) and <this folder>/content/AUTHORING.md (lesson shape and limits only).
 Then read the subject: for code, the README, manifests, entry points, routes, data layer, config and CI; for general, the sources and the concepts behind them.
-PLAN.md must have:
+<tour>/PLAN.md, for the builder, must have:
 - Code: parts (id, kind, files, health), flows (from, to, label, callsPerRequest, mainPath), and every finding: type, severity, title, file, 1-based line, the exact snippet copied from that line, whatItIs, whyItMatters, a specific howToFix, and the fix (summary, filesChanged). Only problems you can point to at a line you read.
 - General: the facts, one per line, each with its source.
 - Concepts (both): the general knowledge the lessons teach, one per line, each with a source.
-- Lessons: per tab, in order: id, title, level, findingId (code), the nodes, and one line per step: tag, what appears, the point it makes.
+- The lesson list: per tab, in order: id, title, level, findingId (code).
+Then one file per tab, <tour>/plan/<tab>.md (learn, errors, improve; general: learn only), each complete on its own so its writer reads nothing else:
+- each lesson: id, title, level, findingId (code), summary, the 3-5 learn items, the nodes (id, shape, icon, label, size, tone, rough x/y) and edges, and one line per step: tag, what appears, the point it makes, any number with its working;
+- every fact, concept (with its source), finding (file:line and exact snippet) and model number those lessons use, copied in, not referred to.
 ```
 
 Read PLAN.md once. If something is missing or a finding has no exact line, send it back to the planner rather than inventing it.
@@ -53,7 +56,16 @@ Read PLAN.md once. If something is missing or a finding has no exact line, send 
 Follow your profile file's build parts, from PLAN.md:
 - **Code:** write `src/code/model/data/app-model.json` (schema: `src/code/model/types.ts`), replacing the sample. Never edit `test/` for a new tour: the engine tests use their own copy of the sample.
 - **Facts:** write `content/FACTS.md`, every line with `(source: …)` (the validator checks).
-- **Lessons:** as data, following [content/AUTHORING.md](content/AUTHORING.md), one file each, listed in `chapters.ts`; delete the sample lessons you replace. Up to about 6 lessons, write them yourself. More than that, start one `sonnet` subagent per tab with its lessons from PLAN.md, the facts, and AUTHORING.md; check what each returns.
+- **Lessons:** as data, following [content/AUTHORING.md](content/AUTHORING.md), one file each, listed in `chapters.ts`; delete the sample lessons you replace. Up to about 6 lessons, write them yourself. More than that, start one `sonnet` subagent per tab, all at once, with this brief (it keeps each writer's context small, which is most of its cost):
+
+```text
+Write the <tab> lessons of a /visualize-anything tour in <tour>. Read only: <tour>/plan/<tab>.md (your lessons and every fact they use), <tour>/content/AUTHORING.md, and one reference lesson: <tour>/src/content/<profile>/<depth>/<tab>/<a sample lesson>.ts.
+Don't read the validator, the tests, the engine or other tabs' files, and don't change app-model.json, FACTS.md or other tabs' files.
+Write one file per lesson in src/content/<profile>/<depth>/<tab>/, list them in that folder's chapters.ts, and delete that folder's sample lessons.
+Then run `npm run validate` and `npm run layout` in <tour> and fix every error in your files from the messages alone. Reply with each lesson's id and step count, and anything in the plan you couldn't follow.
+```
+
+  Check what each returns against its plan file.
 - Use the 25 models. A new one only when the user asks for it ([content/MODELS.md](content/MODELS.md)); the user checks it at `#/gallery/<kind>`.
 
 ## 4. Verify (code only)
