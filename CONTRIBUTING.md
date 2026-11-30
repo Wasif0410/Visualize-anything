@@ -17,14 +17,16 @@ You need Node.js 20.19 or newer (`.nvmrc` pins the version CI uses).
 git clone https://github.com/Wasif0410/Visualize-anything
 cd Visualize-anything
 npm install
-npm run dev        # general profile, http://127.0.0.1:4340
-npm run dev:code   # code profile
+npm run dev                 # general profile, technical depth, http://127.0.0.1:4340
+npm run dev:overview        # general profile, overview depth
+npm run dev:code            # code profile, technical depth
+npm run dev:code-overview   # code profile, overview depth
 ```
 
 ## Before you open a pull request
 
-1. `npm run verify` passes: type check, lesson and model validation, unit tests, and both builds. CI runs the same command.
-2. You looked at your change in the browser, in light and dark mode and at phone width, for both profiles if it touches shared code.
+1. `npm run verify` passes: type check, lesson and model validation, unit tests, and all four builds (each profile at each depth). CI runs the same command.
+2. You looked at your change in the browser, in light and dark mode and at phone width, for both profiles and both depths if it touches shared code.
 3. New logic has a unit test (`test/*.test.ts`, run with `npm test`).
 4. New or changed lessons pass `npm run validate` with no warnings.
 5. Docs are updated if behaviour changed (`README.md`, `SKILL.md`, `profiles/`, `content/AUTHORING.md`).
@@ -37,7 +39,7 @@ npm run dev:code   # code profile
 | Rendering engine (projection, scene, camera, routing) | `src/svg/`, `src/lib/` |
 | Models | `src/svg/models/` (spec in `content/MODELS.md`, check at `#/gallery/<kind>`) |
 | Code profile (app model, simulation, Errors, Improve, fix prompts) | `src/code/` |
-| Sample lessons | `src/content/general/`, `src/content/code/` |
+| Sample lessons | `src/content/<profile>/<depth>/` (`general` or `code`, `overview` or `technical`) |
 | Checks | `scripts/validate.ts`, `test/` |
 
 ## Adding a model

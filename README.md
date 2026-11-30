@@ -79,7 +79,7 @@ A process, a product, a business, a concept: it researches the topic and tells i
 
 ## Why it's nice
 
-- **It actually teaches.** Each lesson shows how something works, a real case where it breaks, what the fix costs, and what experienced engineers know, from Beginner up to Advanced.
+- **Two depths, your pick.** An **overview** tells the story plainly for anyone. A **technical** tour shows how it works, a real case where it breaks, what the fix costs, and what experienced engineers know, from Beginner up to Advanced.
 - **Plain words, with the detail one click away.** An optional "Under the hood" panel holds the exact code and the maths for engineers.
 - **One idea per step.** Nothing appears all at once.
 - **Clean by design.** Lines never cross through things, labels never cover them, and the view stays steady.
@@ -92,8 +92,10 @@ A process, a product, a business, a concept: it researches the topic and tells i
 git clone https://github.com/Wasif0410/Visualize-anything
 cd Visualize-anything
 npm install
-npm run dev        # a sample tour about a bookstore
-npm run dev:code   # a sample tour of a small shop's codebase
+npm run dev                 # a bookstore, technical depth
+npm run dev:overview        # the same bookstore, told as a short overview
+npm run dev:code            # a small shop's codebase, technical depth
+npm run dev:code-overview   # the same codebase, as an overview
 ```
 
 `npm run build` makes a static site you can host anywhere.

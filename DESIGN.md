@@ -95,13 +95,22 @@ Making new models works well like this: write a numeric spec per model, have a c
 
 ## 5. Teaching
 
-The reference teaches real system design (Raft elections, consistent hashing, cache stampedes) in plain English and without code. Its depth comes from how each lesson is built, not from jargon. Copy that.
+Every tour has one of two depths, picked by whoever builds it ([content/AUTHORING.md](content/AUTHORING.md), "Two depths"):
+
+- **Overview:** one journey told plainly, one piece per step, in everyday words. For anyone. No case, trade-off or insight steps, no Under the hood.
+- **Technical:** the rest of this section. The reference teaches real system design (Raft elections, consistent hashing, cache stampedes) in plain English and without code. Its depth comes from how each lesson is built, not from jargon. Copy that.
+
+At technical depth:
+
 
 - **Technical in substance, plain in wording.** Teach the real mechanism with its real name (**cache-aside**, **TTL**, **idempotency key**), defined in the same sentence. A non-engineer follows every step; an engineer learns something new.
 - **The arc:** open with the **problem**, explain the mechanism over two or more steps, show a **case** where it goes wrong, give the fix, name its **trade-off** (every fix has a price), share an **insight** (the common wrong fix, the rule of thumb), and end with a **recap**. `npm run validate` checks every part ([content/AUTHORING.md](content/AUTHORING.md), "The arc").
 - **Show the working.** Numbers come with where they come from ("50 queries × 1,000 pages a second = 50,000 a second, against about 2,000"), marked as estimates.
-- **Levels are a ladder.** Each lesson is Beginner, Intermediate or Advanced, and a Learn tab never steps down.
 - **Under the hood** is an optional, closed section on a step for engineers: the exact code, query or calculation. Every lesson has at least one; in the code profile, quoted code is checked against the repo line for line.
+
+At both depths:
+
+- **Levels are a ladder.** Each lesson is Beginner, Intermediate or Advanced, and a Learn tab never steps down.
 - **Short:** 7–12 steps, 1–2 paragraphs of at most 240 characters each, a callout on about half the steps.
 - **Facts only from `content/FACTS.md`**, with sources: the subject's facts at the top, general technical knowledge under **Concepts**. Never present planned work as live.
 - No overclaiming (the validator bans words like *guarantee* and *100% secure*; edit the list for your domain).
@@ -111,7 +120,7 @@ The reference teaches real system design (Raft elections, consistent hashing, ca
 ## 6. Checklist before showing anyone
 
 - [ ] `npm run validate` prints 0 errors, and `npm run check` passes
-- [ ] Every lesson has a case, a trade-off and an insight that a reader couldn't have guessed
+- [ ] Overview: someone outside the field could retell each story. Technical: every lesson has a case, a trade-off and an insight a reader couldn't have guessed
 - [ ] Every lesson stepped through in the browser, in light and dark mode and at phone width
 - [ ] No overlapping lines, no hidden or contradictory arrowheads, no label on top of anything
 - [ ] Every step changes the scene; each adds at most one new model
