@@ -63,8 +63,6 @@ export interface Finding {
   conceptId?: string;
 }
 
-/** "previewing": the map shows the app as it would be with this fix in (a simulation; nothing is changed). */
-export type FixStatus = "available" | "previewing";
 
 export interface FixPatch {
   nodes?: (Partial<AppNode> & { id: string })[];
@@ -79,7 +77,7 @@ export interface Fix {
   title: string;
   summary: string;
   filesChanged: string[];
-  /** What the model looks like once the fix is in, so the map can show before/after. */
+  /** What the model looks like once the fix is in, for the before/after estimate in Improve. */
   after: FixPatch;
 }
 

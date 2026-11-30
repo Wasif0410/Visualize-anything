@@ -156,7 +156,7 @@ export const lesson: Lesson = {
         "A **cache** keeps the product list in fast memory for 60 s, so most visits never touch the database at all.",
         "Together, a page at 10,000 users drops to **about 90 ms** (estimate), and the database stays healthy.",
       ],
-      callout: { kind: "good", title: "Fix prompt", text: "The prompt asks your agent to change `app/api/products/route.ts` and add `lib/cache.ts`. **Preview on map** shows the result first." },
+      callout: { kind: "good", title: "Fix prompt", text: "The prompt asks your agent to change `app/api/products/route.ts` and add `lib/cache.ts`." },
       changes: ["Product list cached for 60 s in `lib/cache.ts`"],
       add: ["ghost-cache", "e-server-cache"],
       focus: ["server", "ghost-cache", "db", "e-server-cache", "e-server-db-batch"],

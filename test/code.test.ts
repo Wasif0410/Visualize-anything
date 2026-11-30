@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AppModel } from "../src/code/model/types";
 import { formatMs, formatUsers, healthFor, simulate } from "../src/code/model/simulate";
-import { applyFixPatch, withFixes } from "../src/code/model/applyFix";
-import { errorStatus, findingsOf, isResolved, openCounts } from "../src/code/model/derive";
+import { applyFixPatch } from "../src/code/model/applyFix";
+import { countFindings, errorStatus, findingsOf } from "../src/code/model/derive";
 import { appScene, layout } from "../src/code/model/toScene";
 import { buildFixPrompt } from "../src/code/model/fixPrompt";
 import { validateLesson } from "../src/lib/lessonState";
@@ -75,7 +75,6 @@ test("applyFixPatch merges by id, appends new edges once and never mutates", () 
   assert.equal(once.nodes.find((n) => n.id === "ghost-cache")!.health, "ok");
   assert.equal(once.edges.find((e) => e.id === "e-server-db")!.callsPerRequest, 1);
   assert.equal(twice.edges.filter((e) => e.id === "e-server-cache").length, 1);
-  assert.equal(withFixes(model, new Set()).edges.length, model.edges.length);
 });
 
 test("every finding has a type, and fixes point at real findings", () => {
@@ -85,26 +84,20 @@ test("every finding has a type, and fixes point at real findings", () => {
   for (const f of model.findings) if (f.fixId) assert.ok(model.fixes.some((x) => x.id === f.fixId), f.id);
 });
 
-test("errorStatus: open errors are critical, warnings amber, fixed nodes ok, ghosts untouched", () => {
-  const open = errorStatus(model, {});
-  assert.equal(open.db, "critical");
-  assert.equal(open.client, "critical");
-  assert.equal(open.server, "warning");
-  assert.equal(open["ghost-ci"], "missing");
-  const fixed = errorStatus(model, { "fix-env": "previewing", "fix-cache": "previewing" });
-  assert.equal(fixed.client, "ok");
-  assert.equal(fixed.db, "ok");
-  assert.equal(fixed.server, "warning");
-  const allClear = errorStatus(model, { "fix-env": "previewing", "fix-cache": "previewing", "fix-checkout": "previewing" });
-  assert.equal(allClear.server, "ok");
-  assert.deepEqual(openCounts(model, { "fix-env": "previewing", "fix-cache": "previewing", "fix-checkout": "previewing" }), { errors: 0, warnings: 0, improvements: 3 });
+test("errorStatus: errors are critical, warnings amber, ghosts untouched, clean nodes uncoloured", () => {
+  const status = errorStatus(model);
+  assert.equal(status.db, "critical");
+  assert.equal(status.client, "critical");
+  assert.equal(status.server, "warning");
+  assert.equal(status["ghost-ci"], "missing");
+  assert.equal(status.stripe, undefined);
 });
 
-test("findingsOf sorts open before resolved, then by severity; openCounts counts open only", () => {
-  const errs = findingsOf(model, ["error", "warning"], { "fix-env": "previewing" });
-  assert.deepEqual(errs.map((f) => f.id), ["f-n-plus-one", "f-checkout-errors", "f-exposed-key"]);
-  assert.ok(isResolved(errs[2], { "fix-env": "previewing" }));
-  assert.deepEqual(openCounts(model, {}), { errors: 2, warnings: 1, improvements: 4 });
+test("findingsOf sorts worst first, keeping the model's order; countFindings counts each type", () => {
+  const errs = findingsOf(model, ["error", "warning"]);
+  assert.deepEqual(errs.map((f) => f.severity), [...errs].map((f) => f.severity).sort((a, b) => ({ high: 0, medium: 1, low: 2 })[a] - ({ high: 0, medium: 1, low: 2 })[b]));
+  assert.deepEqual(errs.map((f) => f.id), ["f-n-plus-one", "f-exposed-key", "f-checkout-errors"]);
+  assert.deepEqual(countFindings(model), { errors: 2, warnings: 1, improvements: 4 });
 });
 
 test("appScene draws every node and edge, passes the engine's checks, and is deterministic", () => {

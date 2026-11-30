@@ -124,7 +124,7 @@ export const lesson: Lesson = {
       title: "The cache becomes real",
       tag: "solution",
       body: [
-        "**Fix prompt** asks your agent for one batched query in `app/api/products/route.ts` and a 60 s cache in `lib/cache.ts`. **Preview on map** shows it first.",
+        "**Fix prompt** asks your agent for one batched query in `app/api/products/route.ts` and a 60 s cache in `lib/cache.ts`.",
         "At 10,000 users the database is healthy again and a page takes about **90 ms**.",
       ],
       changes: ["Cache box added in front of the database", "Price lookups: 51 per view → 1", "Page load at 10,000 users: about 4.1 s → 90 ms (estimate)"],

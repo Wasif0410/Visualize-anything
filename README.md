@@ -58,7 +58,7 @@ Then, in any project:
   </tr>
 </table>
 
-Every problem comes with a ready-made prompt to fix it with your own AI agent, and a preview of the result on the map.
+Every problem comes with a ready-made prompt to fix it with your own AI agent.
 
 <p align="center">
   <img alt="The fix prompt for a problem" src="docs/assets/fix-prompt.png" width="760">

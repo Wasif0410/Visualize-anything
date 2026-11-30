@@ -1,6 +1,6 @@
 import { Dashboard, type DashboardExtras } from "../components/Dashboard";
 import { CodeProvider, useCode } from "./store";
-import { openCounts } from "./model/derive";
+import { countFindings } from "./model/derive";
 import { FindingCard } from "./components/FindingCard";
 import { ErrorsHome } from "./modes/errors/ErrorsHome";
 import { ImproveHome } from "./modes/improve/ImproveHome";
@@ -19,8 +19,8 @@ export default function CodeApp() {
 }
 
 function CodeDashboard() {
-  const { model, fixStatus } = useCode();
-  const counts = openCounts(model, fixStatus);
+  const { model } = useCode();
+  const counts = countFindings(model);
 
   const extras: DashboardExtras = {
     tabCount: (mode) =>

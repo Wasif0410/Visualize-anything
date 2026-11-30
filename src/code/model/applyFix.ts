@@ -19,8 +19,3 @@ export function applyFixPatch(model: AppModel, fix: Fix): AppModel {
 
   return { ...model, nodes: nextNodes, edges: nextEdges };
 }
-
-/** Applies every fix whose id is in `applied`, in the model's fix order. */
-export function withFixes(model: AppModel, applied: ReadonlySet<string>): AppModel {
-  return model.fixes.filter((f) => applied.has(f.id)).reduce(applyFixPatch, model);
-}

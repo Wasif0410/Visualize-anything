@@ -6,14 +6,12 @@
 .finding--error { border-left-color: #d04e6a; }
 .finding--warning { border-left-color: #d9892b; }
 .finding--improvement { border-left-color: #8a63d2; }
-.finding--resolved { border-left-color: #3fa456; opacity: .82; }
 .finding--selected { border-color: var(--ink); box-shadow: var(--pop); }
 .finding__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .finding__type { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 11px; border: 1.16px solid; }
 .finding__type--error { background: #fbe1df; color: #a1302b; border-color: #d98a84; }
 .finding__type--warning { background: var(--amber-pill); color: #7a4a07; border-color: #dcb068; }
 .finding__type--improvement { background: var(--violet); color: var(--violet-ink); border-color: #b9a6dc; }
-.finding__type--resolved { background: var(--mint); color: var(--green-ink); border-color: #9bc595; }
 .finding__sev { font-size: 10.5px; color: var(--muted); text-transform: capitalize; }
 .finding__title { margin: 0; font-size: 14.5px; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; }
 .finding__select { all: unset; cursor: pointer; }
@@ -42,7 +40,6 @@
 .fix-btn--compact { height: 28px; padding: 0 10px; font-size: 12px; }
 .fix-btn--go { background: var(--green); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), var(--pop); }
 .fix-btn--go:active { transform: translate(1px, 2px); box-shadow: none; }
-.fix-btn--done { background: var(--mint); border-color: #3fa456; color: var(--green-ink); }
 .fix-btn:focus-visible { outline: 2px solid #2b3eff; outline-offset: 2px; }
 
 :root[data-theme="dark"] .finding__code pre { background: #0f0e0c; }

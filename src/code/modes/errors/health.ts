@@ -1,6 +1,5 @@
 import type { Flow } from "../../../types";
-import type { AppModel, Finding, FixStatus } from "../../model/types";
-import { isResolved } from "../../model/derive";
+import type { AppModel, Finding } from "../../model/types";
 
 /**
  * Pure helpers for the health check page: what the map shows (badges, traffic)
@@ -17,23 +16,11 @@ export function countsLine(errors: number, warnings: number): string {
   return parts.join(" · ");
 }
 
-/**
- * One pill per node that has errors or warnings: "2 issues" while any are open,
- * "fixed" once they all are. Pills stay within the engine's 14-character limit.
- */
-export function issueBadges(findings: readonly Finding[], fixStatus: Readonly<Record<string, FixStatus>>): Record<string, string> {
-  const open = new Map<string, number>();
-  const seen = new Set<string>();
-  for (const f of findings) {
-    seen.add(f.nodeId);
-    if (!isResolved(f, fixStatus)) open.set(f.nodeId, (open.get(f.nodeId) ?? 0) + 1);
-  }
-  const out: Record<string, string> = {};
-  for (const id of seen) {
-    const n = open.get(id) ?? 0;
-    out[id] = n ? plural(n, "issue") : "fixed";
-  }
-  return out;
+/** One pill per node that has errors or warnings ("2 issues"), within the engine's 14-character limit. */
+export function issueBadges(findings: readonly Finding[]): Record<string, string> {
+  const count = new Map<string, number>();
+  for (const f of findings) count.set(f.nodeId, (count.get(f.nodeId) ?? 0) + 1);
+  return Object.fromEntries([...count].map(([id, n]) => [id, plural(n, "issue")]));
 }
 
 /**
