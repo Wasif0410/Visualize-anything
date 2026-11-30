@@ -7,11 +7,13 @@ import { P, r2, rounded, topPlane, type Pt } from "./iso";
 import { Defs, INK, TONE } from "./prims";
 import { Model } from "./models";
 import { along, routeLesson } from "./route";
+import { planCamera, type CameraPlan } from "./camera";
 
 /**
  * The lesson diagram, drawn in SVG the way the reference draws it.
  * Everything that is shown stays in view: the camera frames all visible
- * pieces, as large as fits, and glides when pieces are added. A step
+ * pieces, as large as fits (up to 1.6x, in 0.05 steps), and holds still
+ * between steps while they still fit (src/svg/camera.ts). A step
  * "selects" by dimming everything it doesn't focus on.
  */
 
@@ -41,8 +43,6 @@ type Vis = "hidden" | "dim" | "on";
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
 const CH = 0.6; // JetBrains Mono advance width per unit of font size
-const MAX_SCALE = 1.75; // never blow a lone model up past this
-const PAD = { x: 30, top: 60, bottom: 38 }; // screen px kept clear around the content (metrics bar on top, legend below)
 const PILL_H = 22;
 
 const DOT: Record<NonNullable<Flow["kind"]>, string> = { request: "request", response: "response", secure: "secure", event: "event" };
@@ -171,10 +171,11 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, on
   }, [lesson, state.visible, labels, zones.map((z) => `${z.x},${z.y},${z.w},${z.h}`).join("|")]);
 
   /* ---------------------------------------------- animation loop: camera glide + travelling dots */
-  const live = useRef({ box, playing, reducedMotion, clock: 0 });
+  const live = useRef({ box, playing, reducedMotion, clock: 0, sceneId: lesson.id });
   live.current.box = box;
   live.current.playing = playing;
   live.current.reducedMotion = reducedMotion;
+  live.current.sceneId = lesson.id;
   useEffect(() => { live.current.clock = 0; }, [runKey]);
 
   const dotPlan = state.flows.flatMap((f, i) => {
@@ -189,6 +190,8 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, on
   useEffect(() => {
     let raf = 0, last = performance.now(), snap = false;
     const cam = { cx: 0, cy: 0, s: 0 };
+    // The frame for the current content; re-planned only when the content, canvas or scene changes.
+    let planned: { box: Rect; cw: number; ch: number; sceneId: string; plan: CameraPlan } | null = null;
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -197,12 +200,13 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, on
       if (el && sv) {
         const cw = el.clientWidth, ch = el.clientHeight;
         if (cw > 0 && ch > 0) {
-          const b = L.box;
-          const bw = Math.max(b.x1 - b.x0, 160), bh = Math.max(b.y1 - b.y0, 120);
-          // Phones have no metrics bar and need every pixel: smaller margins there.
-          const pad = cw < 560 ? { x: 10, top: 48, bottom: 30 } : PAD;
-          const s = Math.min((cw - pad.x * 2) / bw, (ch - pad.top - pad.bottom) / bh, MAX_SCALE);
-          const goal = { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 - (pad.top - pad.bottom) / 2 / s, s };
+          if (!planned || planned.box !== L.box || planned.cw !== cw || planned.ch !== ch || planned.sceneId !== L.sceneId) {
+            // A new scene starts fresh; within one, the previous frame may be held (see camera.ts).
+            const prev = planned && planned.sceneId === L.sceneId ? planned.plan : null;
+            planned = { box: L.box, cw, ch, sceneId: L.sceneId, plan: planCamera(L.box, cw, ch, prev) };
+          }
+          const p = planned.plan;
+          const goal = { cx: p.x + p.w / 2, cy: p.y + p.h / 2, s: p.zoom };
           if (cam.s === 0 || L.reducedMotion || snap) Object.assign(cam, goal);
           else {
             const k = 1 - Math.exp(-dt * 3.6);
