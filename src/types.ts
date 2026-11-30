@@ -91,7 +91,16 @@ export interface Flow {
   speed?: number;
 }
 
-export type StepTag = "overview" | "how it works" | "security" | "problem" | "solution" | "today" | "planned" | "partner" | "quality";
+/**
+ * What a step does in the lesson's arc (shown as the pill above its title). Every lesson needs,
+ * in some order: an opening `problem` or `overview`, at least two steps that explain the mechanism
+ * (`how it works`, `solution`, `security`, `partner`, `quality`), a `case` (a concrete way it goes
+ * wrong), a `trade-off` (what the solution costs), an `insight` (what experienced engineers know),
+ * and a closing `recap`. `npm run validate` checks it; content/AUTHORING.md explains it.
+ */
+export type StepTag =
+  | "overview" | "problem" | "how it works" | "solution" | "security" | "partner" | "quality"
+  | "case" | "trade-off" | "insight" | "today" | "planned" | "recap";
 
 export interface Callout {
   kind: "key" | "good" | "watch";
@@ -127,6 +136,26 @@ export interface Step {
   status?: Record<string, NodeStatus>;
   /** Code profile: the finding (src/code/model/types.ts) this step is about, if any. */
   findingId?: string;
+  /** Optional "Under the hood" section for engineers: the exact mechanism, code or numbers. Closed by default. */
+  deeper?: Deeper;
+}
+
+/** The technical layer of a step. Readers who skip it still follow the lesson. */
+export interface Deeper {
+  /** 1–2 short paragraphs. Supports **bold** and `code`. */
+  text?: string[];
+  /** Up to two code, query or config blocks, e.g. before and after a fix. */
+  code?: CodeBlock[];
+}
+
+export interface CodeBlock {
+  /**
+   * Shown above the block. Code profile: when the block quotes the repo, write `Before · path/to/file.ts:7`
+   * (the tests check the quote line for line); for code you wrote, say so: `After (suggested)`.
+   */
+  label: string;
+  /** The code itself, at most 12 lines of at most 100 characters (a quote may need a long line; the block scrolls). */
+  code: string;
 }
 
 export interface MetricSlot {
@@ -135,7 +164,8 @@ export interface MetricSlot {
   icon?: IconName;
 }
 
-export type Level = "Overview" | "Inside" | "Deep dive";
+/** How much the lesson assumes. Within a Learn chapter list, levels only go up (a ladder). */
+export type Level = "Beginner" | "Intermediate" | "Advanced";
 
 export interface Lesson {
   id: string;

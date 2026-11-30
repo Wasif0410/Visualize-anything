@@ -9,26 +9,49 @@ Every lesson is one TypeScript file that exports `lesson` (type `Lesson` from `s
 
 Create the file, add its id to that folder's `chapters.ts`, run `npm run validate`.
 
-**Copy the structure and tone of `src/content/general/learn/big-picture.ts`**, the reference lesson. `inside-the-app.ts` shows the hub layout; `how-code-ships.ts` shows a loop.
+**Copy the structure and tone of a reference lesson:** `src/content/general/learn/big-picture.ts` (general) or `src/content/code/errors/n-plus-one.ts` (code). `inside-the-app.ts` shows the hub layout; `how-code-ships.ts` shows a loop.
 
 ## Audience and tone
-- Write for **non-technical readers and engineers at once**. A smart non-engineer should follow every step. Give engineers the precise term in **bold** or `code`, and explain it in the same sentence the first time ("a **webhook**: a message a partner sends us when something changes").
+- **Technical in substance, plain in wording.** Teach the real mechanism with its real name: **cache-aside**, **TTL**, **N+1 query**, **idempotency key**, **p95 latency**. Explain each term in the same sentence the first time ("a **TTL**: how long a copy may be kept before it must be fetched again"). A smart non-engineer follows every step; an engineer learns something they didn't know.
 - Plain English, short sentences, active voice. **One idea per step.**
-- **Facts only from `content/FACTS.md`** (general profile) **or from the code itself, with file and line** (code profile). If you can't point to it, don't state it.
+- **Show the numbers and where they come from.** "50 price queries × 1,000 pages a second = 50,000 queries a second, against a limit of about 2,000." Mark estimates as estimates.
+- **Facts about the subject** come only from `content/FACTS.md` (general profile) **or from the code itself, with file and line** (code profile). If you can't point to it, don't state it.
+- **General technical knowledge** (how a cache, a queue or an N+1 query behaves) is welcome; it's what makes a lesson worth reading. Keep it mainstream and correct, and list each claim under **Concepts** in `content/FACTS.md` with a source (official docs or a well-known reference).
 - Never present planned work as live. Use the tag `planned` and say "planned" / "will".
 - No secrets, keys, internal hostnames or people's emails.
 
-## Story
-Open with the **problem** (tag `problem`). Each step then adds **one** piece that solves part of it (tags `how it works`, `security`, `partner`, `quality`, `solution`). End with a **recap** (tag `overview`) that ticks every `learn` item.
+## The arc
+A lesson that only names the problem and the fix describes; it doesn't teach. Every lesson follows this arc, and `npm run validate` checks it. The tag is the pill above the step title.
+
+| Part | Tag | What it does |
+|---|---|---|
+| Open | `problem` (or `overview` to set the scene) | The situation and why it matters. |
+| Mechanism, 2+ steps | `how it works`, `solution`, `security`, `partner`, `quality` | How it actually works, one piece per step, with the real terms. |
+| A case | `case` | A **concrete** way it goes wrong: a specific load, an attacker, a failure, a timing. Title it "Case: …". |
+| The price | `trade-off` | What the solution costs: staleness, money, complexity, latency, a new way to fail. Every fix has one; name it. |
+| An insight | `insight` | What experienced engineers know that the obvious answer misses: a common wrong fix, where else the idea shows up, the rule of thumb. |
+| Close | `recap` | The whole picture in two paragraphs. Ticks every `learn` item. |
+
+Order the middle as the story needs (a case often comes right after the mechanism, the fix after the case). `today` and `planned` mark what is live and what isn't.
+
+### Levels
+`level` is **Beginner**, **Intermediate** or **Advanced**: how much the lesson assumes, not how long it is. In a Learn tab, order lessons as a ladder (the validator checks that levels never go down): the whole system first, then each part, then the hard parts.
+
+### Under the hood
+`deeper` adds a closed **Under the hood** section to a step for engineers: the exact mechanism, the code, the query, the working behind a number. Readers who skip it still follow the lesson. Give at least one step per lesson one; good places are the mechanism, the fix and the trade-off.
+- `text`: 1–2 paragraphs, at most 320 chars each.
+- `code`: up to 2 blocks, each at most 12 lines of at most 100 chars (it scrolls sideways; keep code you write under about 64), with a `label`.
+- **Code profile:** a block that quotes the repo is labelled `Before · path/to/file.ts:7` and must match the file from that line, exactly (`npm test` checks it). Code you wrote is labelled `After (suggested)`, never with a line number.
 
 ## Limits (checked by `npm run validate`)
 | Thing | Limit |
 |---|---|
-| Steps | 7–12 |
+| Steps | 7–12, following the arc above |
 | New models per step | at most 1 (zones and links don't count) |
 | Paragraphs per step | 1–2, at most 240 chars each |
 | Callout | at most 170 chars; on about half the steps |
-| `learn` items | 3–5 |
+| `learn` items | 3–5, each ticked by the end |
+| Under the hood | on at least 1 step; text 1–2 × 320 chars; up to 2 code blocks of 12 lines × 100 chars |
 | Lesson `summary` | at most 140 chars |
 | Step `title` / `short` | at most 48 / 14 chars |
 | Module and app labels (on the front face) | label at most 12, sublabel at most 14 |
@@ -64,6 +87,7 @@ Open with the **problem** (tag `problem`). Each step then adds **one** piece tha
 - `status`: node health at this step, `ok` / `warning` / `critical`, or `missing` to draw a faded ghost box (a piece that doesn't exist yet). Persists until changed; a node can also start with `status`.
 - `findingId` (code profile, on a step or the whole lesson): the finding from `app-model.json` this is about. Its card, with **Fix prompt**, shows beside the lesson.
 - `callout`: `key` (the main idea), `good` (good to know), `watch` (a caution).
+- `deeper`: the optional **Under the hood** section (see above).
 - `changes`: "What changed" bullets.
 - `ticks`: indexes into `learn` covered by this step.
 

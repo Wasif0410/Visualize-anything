@@ -79,6 +79,8 @@ A process, a product, a business, a concept: it researches the topic and tells i
 
 ## Why it's nice
 
+- **It actually teaches.** Each lesson shows how something works, a real case where it breaks, what the fix costs, and what experienced engineers know, from Beginner up to Advanced.
+- **Plain words, with the detail one click away.** An optional "Under the hood" panel holds the exact code and the maths for engineers.
 - **One idea per step.** Nothing appears all at once.
 - **Clean by design.** Lines never cross through things, labels never cover them, and the view stays steady.
 - **Everything is drawn in code.** 25 hand-made models, no image files, light and dark themes, works on a phone.

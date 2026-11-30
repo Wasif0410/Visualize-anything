@@ -254,6 +254,10 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
 .tag--overview, .tag--today { background: var(--violet); color: var(--violet-ink); border-color: #b9a6dc; }
 .tag--planned { background: var(--amber-pill); color: #7a4a07; border-color: #dcb068; }
 .tag--partner { background: #ddf3f1; color: #145e57; border-color: #86c6c0; }
+.tag--case { background: #fde4e6; color: #9a2440; border-color: #e09aa8; }
+.tag--tradeoff { background: #fde8d4; color: #8a4512; border-color: #e3a873; }
+.tag--insight { background: #fff1c9; color: #6b5300; border-color: #d8bd62; }
+.tag--recap { background: var(--violet); color: var(--violet-ink); border-color: #b9a6dc; }
 .panel__body { flex: 1; overflow-y: auto; margin-right: -6px; padding-right: 6px; }
 .panel__title { margin: 12px 0 8px; font-size: 19.5px; font-weight: 800; line-height: 1.22; letter-spacing: -0.02em; }
 .panel__body p { margin: 0 0 10px; font-size: 13.2px; color: var(--ink-2); line-height: 1.6; }
@@ -271,6 +275,29 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
 .changes ul { list-style: none; margin: 5px 0 0; padding: 0; }
 .changes li { position: relative; padding-left: 16px; font-size: 12.3px; color: var(--ink-2); }
 .changes li::before { content: "+"; position: absolute; left: 1px; font-weight: 800; color: #3f8f4e; }
+/* "Under the hood": the optional technical layer of a step. */
+.deeper { margin: 4px 0 8px; border: 1.16px solid var(--line-strong); border-radius: 10px; background: var(--sheet); }
+.deeper summary {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px; cursor: pointer; list-style: none;
+  font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2);
+}
+.deeper summary::-webkit-details-marker { display: none; }
+.deeper summary::after { content: "+"; margin-left: auto; font-size: 13px; font-weight: 800; line-height: 1; }
+.deeper[open] summary::after { content: "−"; }
+.deeper summary:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; border-radius: 9px; }
+.deeper__body { padding: 0 10px 10px; }
+.panel__body .deeper__body p { font-size: 12.3px; line-height: 1.55; margin: 0 0 8px; }
+.deeper__code { margin: 0 0 8px; }
+.deeper__code:last-child { margin-bottom: 0; }
+.deeper__code figcaption { font-size: 10px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+/* width 0 + min-width 100%: long lines scroll inside the block instead of widening the page. */
+.deeper__code pre {
+  width: 0; min-width: 100%; box-sizing: border-box;
+  margin: 0; padding: 8px 9px; overflow-x: auto; border-radius: 7px; border: 1.16px solid var(--line);
+  background: var(--card); font-size: 11px; line-height: 1.5; color: var(--ink);
+}
+.panel__body .deeper__code code { padding: 0; border: 0; background: none; font-size: inherit; white-space: pre; }
+
 .panel__nav { display: flex; gap: 8px; margin-top: 10px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 33px; padding: 0 12px;
@@ -479,4 +506,6 @@ main { min-width: 0; }
 }
 @media (max-width: 1020px) { .tabs { display: flex; } }
 @media (max-width: 640px) { .tab__label { display: none; } .tab { padding: 0 9px; } }
+/* Phones: the logo stays, its name goes, so three mode tabs fit beside search and theme. */
+@media (max-width: 480px) { .brand__name { display: none; } .tabs { gap: 4px; } .tab { padding: 0 7px; } }
 main[tabindex="-1"]:focus { outline: none; }

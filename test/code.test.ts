@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import type { AppModel } from "../src/code/model/types";
+import type { Lesson } from "../src/types";
 import { formatMs, formatUsers, healthFor, simulate } from "../src/code/model/simulate";
 import { applyFixPatch } from "../src/code/model/applyFix";
 import { countFindings, errorStatus, findingsOf } from "../src/code/model/derive";
@@ -122,6 +124,25 @@ test("every finding's evidence matches the sample codebase line for line", () =>
     snippet.forEach((s, i) => assert.equal(lines[f.evidence!.line - 1 + i], s, `${f.id}: ${f.evidence!.file}:${f.evidence!.line + i}`));
   }
   for (const n of model.nodes) for (const file of n.files) assert.doesNotThrow(() => readFileSync(join(root, file)), `${n.id} cites missing ${file}`);
+});
+
+test("every 'Under the hood' block that quotes the repo (label with file:line) matches it line for line", async () => {
+  const root = process.env.TOUR_REPO_DIR ?? join(import.meta.dirname, "fixtures/shopfast-demo");
+  const dir = join(import.meta.dirname, "../src/content/code");
+  let quotes = 0;
+  for (const mode of readdirSync(dir)) {
+    for (const file of readdirSync(join(dir, mode)).filter((f) => f.endsWith(".ts") && f !== "chapters.ts")) {
+      const { lesson } = (await import(pathToFileURL(join(dir, mode, file)).href)) as { lesson: Lesson };
+      for (const [i, s] of lesson.steps.entries()) for (const b of s.deeper?.code ?? []) {
+        const ref = b.label.match(/([\w./-]+\.[a-z]+):(\d+)/);
+        if (!ref) continue;
+        quotes++;
+        const lines = readFileSync(join(root, ref[1]), "utf8").split("\n");
+        b.code.split("\n").forEach((q, k) => assert.equal(lines[Number(ref[2]) - 1 + k], q, `${lesson.id} step ${i + 1}: ${ref[1]}:${Number(ref[2]) + k}`));
+      }
+    }
+  }
+  assert.ok(quotes > 0, "the sample lessons quote the repo at least once");
 });
 
 test("buildFixPrompt: every finding gets a prompt with the repo, the problem, where it is and how to check it", () => {

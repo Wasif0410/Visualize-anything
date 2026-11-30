@@ -29,14 +29,16 @@ You build a tour: a Vite + React site where each lesson is an isometric diagram 
 Follow your profile file. It covers research, the facts or the app model, lesson planning and writing. Always:
 - Read [DESIGN.md](DESIGN.md) first. Its rules are requirements, not suggestions.
 - Write lessons as data, following [content/AUTHORING.md](content/AUTHORING.md).
-- Only state facts you can point to (a source for general, a file and line for code).
+- **Teach, don't just describe.** Every lesson follows the arc: the problem, how it works, a concrete case where it goes wrong, the fix, its trade-off, an insight experienced engineers would add, and a recap. Use the real technical terms, define them in the same sentence, and show the working behind every number. Put the exact code or calculation in an **Under the hood** section. Levels climb Beginner → Intermediate → Advanced.
+- Only state facts you can point to (a source for general, a file and line for code). General technical knowledge goes under **Concepts** in `content/FACTS.md`, with a source.
 - Need an object the 25 models don't cover? Follow [content/MODELS.md](content/MODELS.md) and check it at `#/gallery/<kind>`.
 
 ## 3. Verify (don't skip)
 
-1. `npm run verify`: type check, lesson and model checks, unit tests, both builds. All must pass.
+1. `npm run verify`: type check, lesson checks (including the arc and the level ladder), model checks, unit tests, both builds. All must pass.
 2. Step through **every** lesson in the browser, in light and dark mode and at phone width. Look for overlapping lines, arrows pointing the wrong way, labels covering things, steps that add more than one new piece, and anything you can't read.
-3. Code profile: `TOUR_REPO_DIR=<path to the repo> npm test` proves every quoted snippet matches the real file line for line.
+3. Code profile: `TOUR_REPO_DIR=<path to the repo> npm test` proves every quoted snippet (findings and Under the hood) matches the real file line for line.
+4. Reread each lesson as an engineer: does the case, the trade-off and the insight say something they couldn't have guessed? If not, dig deeper before handing it back.
 
 ## 4. Hand it back
 
