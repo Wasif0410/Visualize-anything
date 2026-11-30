@@ -23,11 +23,17 @@ function quoteMismatches(root: string, file: string, line: number, quote: string
     lines[line - 1 + k] === q ? [] : [`${file}:${line + k}: expected ${JSON.stringify(q)}, found ${JSON.stringify(lines[line - 1 + k])}`]);
 }
 
+/** The tour's own analysis: the content tests below run on whatever the tour describes. */
 const model = JSON.parse(readFileSync(join(import.meta.dirname, "../src/code/model/data/app-model.json"), "utf8")) as AppModel;
-const fix = (id: string) => model.fixes.find((f) => f.id === id)!;
+/**
+ * A frozen copy of the bundled ShopFast analysis. The engine tests (simulation, fixes, sorting) use it,
+ * so they keep their exact numbers when a tour replaces app-model.json: never edit them for a new tour.
+ */
+const sample = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures/sample-app-model.json"), "utf8")) as AppModel;
+const fix = (id: string) => sample.fixes.find((f) => f.id === id)!;
 
 test("simulate matches the worked example in contract.md (10,000 users)", () => {
-  const r = simulate(model, 10_000);
+  const r = simulate(sample, 10_000);
   assert.equal(r.rps, 1000);
   assert.equal(Math.round(r.edges["e-client-server"].latencyMs), 80);
   assert.equal(Math.round(r.edges["e-server-db"].latencyMs), 4000);
@@ -38,7 +44,7 @@ test("simulate matches the worked example in contract.md (10,000 users)", () => 
 });
 
 test("after fix-cache the page loads in about 90 ms and the database is healthy", () => {
-  const r = simulate(applyFixPatch(model, fix("fix-cache")), 10_000);
+  const r = simulate(applyFixPatch(sample, fix("fix-cache")), 10_000);
   assert.equal(Math.round(r.p50Ms), 90);
   assert.equal(r.nodes.db.health, "ok");
   assert.equal(r.nodes["ghost-cache"].health, "ok");
@@ -46,20 +52,20 @@ test("after fix-cache the page loads in about 90 ms and the database is healthy"
 });
 
 test("simulate is calm at 10 users and treats bad input as zero users", () => {
-  const calm = simulate(model, 10);
+  const calm = simulate(sample, 10);
   assert.ok(Object.values(calm.nodes).every((n) => n.health === "ok" || n.health === "missing"));
-  assert.equal(simulate(model, Number.NaN).rps, 0);
-  assert.equal(simulate(model, -5).rps, 0);
+  assert.equal(simulate(sample, Number.NaN).rps, 0);
+  assert.equal(simulate(sample, -5).rps, 0);
 });
 
 test("ghost nodes take no load and stay missing", () => {
-  const r = simulate(model, 100_000);
+  const r = simulate(sample, 100_000);
   assert.equal(r.nodes["ghost-ci"].health, "missing");
   assert.equal(r.nodes["ghost-ci"].util, 0);
 });
 
 test("bottleneck is the node furthest past capacity, even when several are capped", () => {
-  const r = simulate(model, 100_000);
+  const r = simulate(sample, 100_000);
   assert.equal(r.nodes.server.util, 0.95);
   assert.equal(r.nodes.stripe.util, 0.95);
   assert.equal(r.bottleneck, "db");
@@ -81,10 +87,10 @@ test("formatters", () => {
 });
 
 test("applyFixPatch merges by id, appends new edges once and never mutates", () => {
-  const before = JSON.stringify(model);
-  const once = applyFixPatch(model, fix("fix-cache"));
+  const before = JSON.stringify(sample);
+  const once = applyFixPatch(sample, fix("fix-cache"));
   const twice = applyFixPatch(once, fix("fix-cache"));
-  assert.equal(JSON.stringify(model), before);
+  assert.equal(JSON.stringify(sample), before);
   assert.equal(once.nodes.find((n) => n.id === "ghost-cache")!.health, "ok");
   assert.equal(once.edges.find((e) => e.id === "e-server-db")!.callsPerRequest, 1);
   assert.equal(twice.edges.filter((e) => e.id === "e-server-cache").length, 1);
@@ -98,7 +104,7 @@ test("every finding has a type, and fixes point at real findings", () => {
 });
 
 test("errorStatus: errors are critical, warnings amber, ghosts untouched, clean nodes uncoloured", () => {
-  const status = errorStatus(model);
+  const status = errorStatus(sample);
   assert.equal(status.db, "critical");
   assert.equal(status.client, "critical");
   assert.equal(status.server, "warning");
@@ -106,11 +112,11 @@ test("errorStatus: errors are critical, warnings amber, ghosts untouched, clean 
   assert.equal(status.stripe, undefined);
 });
 
-test("findingsOf sorts worst first, keeping the model's order; countFindings counts each type", () => {
-  const errs = findingsOf(model, ["error", "warning"]);
+test("findingsOf sorts worst first, keeping the sample's order; countFindings counts each type", () => {
+  const errs = findingsOf(sample, ["error", "warning"]);
   assert.deepEqual(errs.map((f) => f.severity), [...errs].map((f) => f.severity).sort((a, b) => ({ high: 0, medium: 1, low: 2 })[a] - ({ high: 0, medium: 1, low: 2 })[b]));
   assert.deepEqual(errs.map((f) => f.id), ["f-n-plus-one", "f-exposed-key", "f-checkout-errors"]);
-  assert.deepEqual(countFindings(model), { errors: 2, warnings: 1, improvements: 4 });
+  assert.deepEqual(countFindings(sample), { errors: 2, warnings: 1, improvements: 4 });
 });
 
 test("appScene draws every node and edge, passes the engine's checks, and is deterministic", () => {
@@ -158,10 +164,49 @@ test("every 'Under the hood' block that quotes the repo (label with file:line) m
   if (model.repo.sample && existsSync(join(dir, "technical"))) assert.ok(quotes > 0, "the sample lessons quote the repo at least once");
 });
 
+test("every file:line a lesson mentions exists in the repo, and the line is inside the file", async () => {
+  const root = process.env.TOUR_REPO_DIR ?? join(import.meta.dirname, "fixtures/shopfast-demo");
+  // Every file in the repo, to resolve a short mention like `page.tsx:27` when only one file has that name.
+  const files: string[] = [];
+  const walk = (dir: string, rel: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === "node_modules" || e.name === ".git") continue;
+      if (e.isDirectory()) walk(join(dir, e.name), `${rel}${e.name}/`);
+      else files.push(`${rel}${e.name}`);
+    }
+  };
+  walk(root, "");
+  const resolveRef = (ref: string) => {
+    if (ref.includes("/")) return ref;
+    const hits = files.filter((f) => f === ref || f.endsWith(`/${ref}`));
+    return hits.length === 1 ? hits[0] : null;
+  };
+  const dir = join(import.meta.dirname, "../src/content/code");
+  const folders = existsSync(dir)
+    ? readdirSync(dir).flatMap((depth) => readdirSync(join(dir, depth)).map((mode) => join(dir, depth, mode)))
+    : [];
+  for (const folder of folders) {
+    for (const file of readdirSync(folder).filter((f) => f.endsWith(".ts") && f !== "chapters.ts")) {
+      const { lesson } = (await import(pathToFileURL(join(folder, file)).href)) as { lesson: Lesson };
+      for (const [i, s] of lesson.steps.entries()) {
+        const text = [s.title, ...s.body, s.callout?.text ?? "", ...(s.changes ?? []), ...(s.deeper?.text ?? [])].join(" ");
+        for (const [, ref, line] of text.matchAll(/`([\w.@/-]+\.[a-z]{2,4}):(\d+)(?:-\d+)?`/g)) {
+          const path = resolveRef(ref);
+          if (!path) continue; // a bare name that several files share (or none): too vague to check
+          const where = `${lesson.id} step ${i + 1}: \`${ref}:${line}\``;
+          assert.ok(existsSync(join(root, path)), `${where} names a file that isn't in the repo`);
+          const n = linesOf(readFileSync(join(root, path), "utf8")).length;
+          assert.ok(Number(line) >= 1 && Number(line) <= n, `${where} is past the end of the file (${n} lines)`);
+        }
+      }
+    }
+  }
+});
+
 test("quotes still match when the analysed repo was checked out with Windows (CRLF) line endings", () => {
   const crlf = mkdtempSync(join(tmpdir(), "tour-crlf-"));
   try {
-    for (const f of model.findings) {
+    for (const f of sample.findings) {
       if (!f.evidence) continue;
       const src = readFileSync(join(import.meta.dirname, "fixtures/shopfast-demo", f.evidence.file), "utf8");
       mkdirSync(dirname(join(crlf, f.evidence.file)), { recursive: true });
@@ -170,7 +215,7 @@ test("quotes still match when the analysed repo was checked out with Windows (CR
       assert.deepEqual(quoteMismatches(crlf, f.evidence.file, f.evidence.line, f.evidence.snippet.replace(/\n/g, "\r\n")), [], `${f.id} (CRLF quote)`);
     }
     // A real difference is still caught.
-    const f = model.findings.find((x) => x.evidence)!;
+    const f = sample.findings.find((x) => x.evidence)!;
     assert.equal(quoteMismatches(crlf, f.evidence!.file, f.evidence!.line, `${f.evidence!.snippet}x`).length, 1);
   } finally {
     rmSync(crlf, { recursive: true, force: true });
@@ -195,8 +240,8 @@ test("buildFixPrompt: every finding gets a prompt with the repo, the problem, wh
 });
 
 test("buildFixPrompt: with a fix it states the change and the estimated impact", () => {
-  const f = model.findings.find((x) => x.id === "f-n-plus-one")!;
-  const p = buildFixPrompt(model, f, fix(f.fixId!));
+  const f = sample.findings.find((x) => x.id === "f-n-plus-one")!;
+  const p = buildFixPrompt(sample, f, fix(f.fixId!));
   assert.ok(p.includes(fix(f.fixId!).summary));
   assert.ok(p.includes(formatMs(f.impact!.before)) && p.includes(formatMs(f.impact!.after)));
 });

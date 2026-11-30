@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { arrange } from "../src/lib/arrange";
 import { checkScene, segmentHits, stepsOf } from "../src/svg/layoutCheck";
-import { lesson as staging } from "../src/content/code/technical/improve/staging";
-import { lesson as dataLayer } from "../src/content/code/technical/learn/data-layer";
+import { lesson as staging } from "./fixtures/lessons/staging";
+import { lesson as dataLayer } from "./fixtures/lessons/data-layer";
 
 const square = { x0: 0, y0: 0, x1: 2, y1: 2 };
 

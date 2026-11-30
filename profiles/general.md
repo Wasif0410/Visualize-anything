@@ -4,6 +4,8 @@ For a process, a product, a business, an organisation, a concept: anything that 
 
 Sample to copy the shape from: `src/content/general/<depth>/learn/` (a fictional bookstore; `<depth>` is `overview` or `technical`). `big-picture.ts` is the reference lesson; `inside-the-app.ts` shows the hub layout; `how-code-ships.ts` shows a loop.
 
+**Who reads what:** the planner (SKILL.md step 2) uses sections 1 and 2; the builder (step 3) uses section 3.
+
 ## 1. Facts first
 
 Study the sources the user gave (documents, links, notes, the conversation). Write `content/FACTS.md`: one fact per line, each with its source. Mark anything uncertain `(unclear)` and leave it out of lessons. Mark future plans `(planned)`; lessons must tag those steps `planned` and never present them as live. Lessons may state only what FACTS.md says.
@@ -30,4 +32,4 @@ Size shows importance: the subject of the lesson is big (`size` 1.15 to 1.3), he
 
 The engine draws things joined by flows. It is not a charting tool and has no timeline or cycle layout yet. If the topic is mostly numbers over time, say so and suggest what the diagram can show instead (who does what, what moves where).
 
-Then go back to SKILL.md step 3 and verify.
+Then go back to SKILL.md step 4 and verify.

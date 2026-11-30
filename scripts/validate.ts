@@ -24,7 +24,7 @@ const LEVELS: Level[] = ["Beginner", "Intermediate", "Advanced"];
 const EXPLAIN: StepTag[] = ["how it works", "solution", "security", "partner", "quality"];
 /** The technical arc's extra parts. Technical lessons need each one; overview lessons use none. */
 const ARC: StepTag[] = ["case", "trade-off", "insight"];
-const lessons: { lesson: Lesson; depth: Depth; listed: boolean; name: string }[] = [];
+const lessons: { lesson: Lesson; depth: Depth; mode: string; listed: boolean; name: string }[] = [];
 const problems: string[] = [];
 const warn: string[] = [];
 
@@ -44,7 +44,7 @@ for (const folder of FOLDERS) {
     const twin = lessons.find((x) => x.depth === folder.depth && x.name.startsWith(`${folder.profile}/`) && x.lesson.id === mod.lesson!.id);
     if (twin) problems.push(`${folder.path}/${f}: lesson id "${mod.lesson.id}" is used twice in ${folder.profile}/${folder.depth}`);
     here.set(mod.lesson.id, mod.lesson);
-    lessons.push({ lesson: arrange(mod.lesson), depth: folder.depth, listed: listed.has(mod.lesson.id), name: `${folder.profile}/${folder.depth}/${mod.lesson.id}` });
+    lessons.push({ lesson: arrange(mod.lesson), depth: folder.depth, mode: folder.mode, listed: listed.has(mod.lesson.id), name: `${folder.profile}/${folder.depth}/${mod.lesson.id}` });
   }
   for (const id of listed) {
     if (!here.has(id)) problems.push(`${folder.path}/chapters.ts: lists "${id}" but there is no ${folder.path}/${id}.ts`);
@@ -81,6 +81,14 @@ if (existsSync(modelFile)) {
     if (!findings.has(x.findingId)) problems.push(`${where}: fix ${x.id} is for unknown finding ${x.findingId}`);
     for (const p of x.after.nodes ?? []) if (!nodes.has(p.id)) problems.push(`${where}: fix ${x.id} patches unknown node ${p.id}`);
   }
+}
+
+// Every fact carries its source: lessons may only state what FACTS.md (or the code) backs up.
+const factsFile = join(import.meta.dirname, "..", "content", "FACTS.md");
+if (existsSync(factsFile)) {
+  readFileSync(factsFile, "utf8").split(/\r?\n/).forEach((line, i) => {
+    if (/^- /.test(line) && !line.startsWith("- (planned)") && !/source:/i.test(line)) problems.push(`content/FACTS.md:${i + 1}: a fact without "(source: …)"`);
+  });
 }
 
 // Words that overclaim. Edit the list for your domain.
@@ -164,6 +172,25 @@ for (const { lesson: l, depth, listed, name } of lessons) {
   }
   // Label overlaps are resolved live in the scene (src/svg/Scene.tsx), so they are not checked here.
   if (!l.steps.some((s) => s.flows?.length)) warn.push(`${name}: no animated flows at all`);
+}
+
+// Code profile: every finding has its lesson, and every lesson's finding exists. Errors and warnings
+// each get an Errors lesson; each improvement (a missing production piece) gets an Improve lesson.
+if (existsSync(modelFile)) {
+  const m = JSON.parse(readFileSync(modelFile, "utf8")) as AppModel;
+  const known = new Set(m.findings.map((f) => f.id));
+  const findingIds = (l: Lesson) => [l.findingId, ...l.steps.map((st) => st.findingId)].filter((id): id is string => Boolean(id));
+  for (const depth of ["overview", "technical"] as const) {
+    const code = lessons.filter((x) => x.name.startsWith(`code/${depth}/`));
+    if (!code.length) continue;
+    const covered = (mode: string) => new Set(code.filter((x) => x.mode === mode).flatMap((x) => findingIds(x.lesson)));
+    const errors = covered("errors"), improve = covered("improve");
+    for (const f of m.findings) {
+      if (f.type !== "improvement" && !errors.has(f.id)) problems.push(`code/${depth}/errors: no lesson for ${f.type} ${f.id} (set findingId on its lesson)`);
+      if (f.type === "improvement" && !improve.has(f.id)) problems.push(`code/${depth}/improve: no lesson for improvement ${f.id} (set findingId on its lesson)`);
+    }
+    for (const x of code) for (const id of findingIds(x.lesson)) if (!known.has(id)) problems.push(`${x.name}: findingId "${id}" isn't in app-model.json`);
+  }
 }
 
 for (const w of warn) console.warn(`warn  ${w}`);

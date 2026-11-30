@@ -85,6 +85,12 @@ Order the middle as the story needs (a case often comes right after the mechanis
 | Banned words | see `BANNED` in `scripts/validate.ts` (edit for your domain) |
 
 ## The scene
+These are the design rules that matter for lessons (the full design, for building new models, is in `DESIGN.md`). `npm run layout` checks the geometry.
+- **Scale it big and keep it clean.** Fewer, bigger models beat many small ones. If a label has no clear spot it is left out; if a detail doesn't help someone recognise a model, leave it out.
+- **Select by dimming.** `focus` the piece a step is about; the rest fades. Don't hide things to make a point.
+- **Distinct, recognisable models.** A person at a laptop for people, a cylinder for stored records, a bank for a bank. Never the same box for different kinds of things.
+- **The hub layout reads best:** the main piece in the middle as a big box, each part on its own straight line out from it.
+- **Arrows tell the truth.** If traffic only goes one way, mark the link `oneWay: true`.
 - **Floor axes:** x grows toward the screen's **lower right**, y toward its **lower left**. "Left on screen" = high y, low x; "right on screen" = high x, low y.
 - **Place nodes roughly 3.2 units apart** (0, 3.2, 6.4, 9.6…). The layout snaps them to rows and columns and spaces them by model size, so exact numbers don't matter. Relative position does.
 - **Shapes** (the model is picked from shape + icon, see `src/lib/modelKind.ts`; or set `model` directly):
