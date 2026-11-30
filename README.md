@@ -12,9 +12,12 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
   <a href="#install"><img alt="Claude Code skill" src="https://img.shields.io/badge/Claude%20Code-skill-d97757"></a>
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-8a63d2"></a>
+  <a href="https://visualize-anything-app.vercel.app"><img alt="Website" src="https://img.shields.io/badge/website-live-f3b47f"></a>
 </p>
 
 <p align="center">
+  <a href="https://visualize-anything-app.vercel.app">Website</a> ·
+  <a href="https://visualize-anything-app.vercel.app/#/demos">Live demos</a> ·
   <a href="#install">Install</a> ·
   <a href="#what-you-get">What you get</a> ·
   <a href="#try-it-locally">Try it locally</a> ·
@@ -26,6 +29,8 @@
 </p>
 
 **/visualize-anything** is a skill for AI coding agents. Give it a GitHub repo, or any topic, and it builds a small website that explains it step by step: an isometric diagram that grows one piece at a time, with plain-English notes beside it. Engineers and non-engineers can follow the same picture.
+
+**See it in your browser:** [visualize-anything-app.vercel.app](https://visualize-anything-app.vercel.app). Open a [live demo](https://visualize-anything-app.vercel.app/#/demos), or paste your GitHub repo to get a ready-made prompt for your agent.
 
 ## Install
 
@@ -93,6 +98,7 @@ npm run dev:code   # a sample tour of a small shop's codebase
 
 ## Learn more
 
+- [Website](https://visualize-anything-app.vercel.app): live demos, and a prompt builder for your own repo
 - [`SKILL.md`](SKILL.md): what the agent does, step by step
 - [`DESIGN.md`](DESIGN.md): the design rules every tour follows
 - [`content/AUTHORING.md`](content/AUTHORING.md): writing lessons by hand
