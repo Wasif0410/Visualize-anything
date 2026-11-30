@@ -25,7 +25,14 @@ test("a canvas too small for the diagram is reported as cut off, as an error on 
   const { problems } = checkScene(l, stepsOf(l), tiny);
   const cut = problems.filter((p) => p.text.startsWith("cut off"));
   assert.ok(cut.some((p) => p.size === "desktop" && p.error));
-  assert.ok(cut.some((p) => p.size === "phone" && !p.error));
+  // Phones zoom in and pan, so a diagram bigger than the phone screen is not reported as cut off.
+  assert.ok(!cut.some((p) => p.size === "phone"));
+});
+
+test("at the phone size the labels stay readable (at least 9px) in the samples", () => {
+  const l = arrange(dataLayer);
+  const { problems } = checkScene(l, stepsOf(l));
+  assert.deepEqual(problems.filter((p) => p.size === "phone" && p.error), []);
 });
 
 test("at the real desktop size the sample fits", () => {

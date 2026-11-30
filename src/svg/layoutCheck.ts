@@ -2,7 +2,7 @@ import type { Lesson } from "../types";
 import { viewAt } from "../lib/lessonState";
 import { footprint } from "../lib/modelKind";
 import { routeLesson } from "./route";
-import { marginFor, MIN_ZOOM, planCamera, type CameraPlan } from "./camera";
+import { marginFor, MIN_ZOOM, planCamera, planPhoneCamera, type CameraPlan } from "./camera";
 import { edgeArrows, EDGE_FONT, layoutScene, NODE_FONT, type Rect, type SceneState } from "./layout";
 
 /**
@@ -11,9 +11,12 @@ import { edgeArrows, EDGE_FONT, layoutScene, NODE_FONT, type Rect, type SceneSta
  * lesson in about a second. Problems found:
  * - a link drawn through a model it doesn't connect (error)
  * - two labels on top of each other (error)
- * - a step that doesn't fit the canvas, so part of it is cut off (error on desktop; a warning on
- *   phones, where the canvas is small for every tour)
- * - labels shrinking smaller than in any of the template's samples, because a step shows too much (warning)
+ * - desktop: a step that doesn't fit the canvas, so part of it is cut off (error)
+ * - desktop: labels shrinking smaller than in any of the template's samples, because a step shows too much (warning)
+ * - phone: labels smaller than MIN_PHONE_TEXT px at the zoom the phone camera chooses (error)
+ * - phone: steps whose focus is bigger than the screen at readable size, so readers swipe (counted, not listed)
+ * Phones do not fit the whole diagram: they zoom in on the step and pan, so a diagram larger than
+ * the phone screen is not a problem by itself.
  */
 
 /** The scene canvas (px) in a 1280×800 desktop window and on a 390×844 phone, measured in the app. */
@@ -22,6 +25,11 @@ export type Size = keyof typeof CANVAS;
 
 /** Desktop label text (screen px) below which a step is flagged. The samples go down to about 4.2px. */
 export const MIN_DESKTOP_TEXT = 4.2;
+/**
+ * Phone label text (screen px) below which a step is an error. 9px is the smallest size a phone
+ * reader can read comfortably; READABLE_ZOOM (camera.ts) is chosen so the smallest label is at least this.
+ */
+export const MIN_PHONE_TEXT = 9;
 
 export interface StepInput { state: SceneState; fresh: Set<string> }
 export interface Problem { step: number; size: Size | "-"; text: string; error: boolean }
@@ -51,12 +59,12 @@ export function segmentHits(p: { x: number; y: number }, q: { x: number; y: numb
   return t1 - t0 > 1e-6;
 }
 
-export function checkScene(lesson: Lesson, steps: StepInput[], canvas: Record<Size, { w: number; h: number }> = CANVAS): { problems: Problem[]; hiddenLabels: number } {
+export function checkScene(lesson: Lesson, steps: StepInput[], canvas: Record<Size, { w: number; h: number }> = CANVAS): { problems: Problem[]; hiddenLabels: number; swipeSteps: number } {
   const routes = routeLesson(lesson);
   const arrows = edgeArrows(lesson);
   const cams: Record<Size, CameraPlan | null> = { desktop: null, phone: null };
   const problems: Problem[] = [];
-  let hiddenLabels = 0;
+  let hiddenLabels = 0, swipeSteps = 0;
   steps.forEach(({ state, fresh }, i) => {
     const L = layoutScene(lesson, state, fresh, routes, arrows);
     const add = (size: Size | "-", text: string, error = true) => problems.push({ step: i + 1, size, text, error });
@@ -80,18 +88,29 @@ export function checkScene(lesson: Lesson, steps: StepInput[], canvas: Record<Si
     }
     hiddenLabels += L.droppedLabels.length; // by design (clean beats complete): counted, not listed
 
-    // Fit and text size at each canvas size, with the camera holding between steps as the app does.
-    for (const size of ["desktop", "phone"] as Size[]) {
-      const { w, h } = canvas[size], m = marginFor(w);
+    // Desktop: fit and text size, with the camera holding between steps as the app does.
+    {
+      const { w, h } = canvas.desktop, m = marginFor(w);
       const bw = L.box.x1 - L.box.x0, bh = L.box.y1 - L.box.y0;
       const fit = Math.min((w - 2 * m) / bw, (h - 2 * m) / bh);
-      const cam = (cams[size] = planCamera(L.box, w, h, cams[size]));
+      const cam = (cams.desktop = planCamera(L.box, w, h, cams.desktop));
       // At the smallest zoom, how far the content runs past the canvas edge (screen px, each side).
       const over = fit < MIN_ZOOM ? Math.max(bw * MIN_ZOOM - w, bh * MIN_ZOOM - h) / 2 : 0;
-      if (over > 2) add(size, `cut off: the diagram runs about ${over.toFixed(0)}px past the edge; show fewer models at once or move them closer`, size === "desktop");
+      if (over > 2) add("desktop", `cut off: the diagram runs about ${over.toFixed(0)}px past the edge; show fewer models at once or move them closer`);
       const px = Math.min(NODE_FONT, EDGE_FONT) * cam.zoom;
-      if (size === "desktop" && px < MIN_DESKTOP_TEXT) add(size, `labels shrink to ${px.toFixed(1)}px to fit, smaller than any sample: show fewer models at once or move them closer`, false);
+      if (px < MIN_DESKTOP_TEXT) add("desktop", `labels shrink to ${px.toFixed(1)}px to fit, smaller than any sample: show fewer models at once or move them closer`, false);
+    }
+    // Phone: the camera zooms in on the step (planPhoneCamera), so labels must stay readable and the
+    // step must fit at that zoom. Anything wider than the screen is reached by swiping, which is a warning.
+    {
+      const { w, h } = canvas.phone, m = marginFor(w);
+      const cam = (cams.phone = planPhoneCamera(L.box, L.focusBox, w, h, cams.phone));
+      const px = Math.min(NODE_FONT, EDGE_FONT) * cam.zoom;
+      if (px < MIN_PHONE_TEXT) add("phone", `labels are ${px.toFixed(1)}px on a phone, below ${MIN_PHONE_TEXT}px`);
+      const fw = (L.focusBox.x1 - L.focusBox.x0) * cam.zoom, fh = (L.focusBox.y1 - L.focusBox.y0) * cam.zoom;
+      // Normal for a zoomed-in phone view (most tours have some): counted for the summary, not listed.
+      if (fw > w - 2 * m + 2 || fh > h - 2 * m + 2) swipeSteps++;
     }
   });
-  return { problems, hiddenLabels };
+  return { problems, hiddenLabels, swipeSteps };
 }

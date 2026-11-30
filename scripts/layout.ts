@@ -44,10 +44,11 @@ const span = (s: number[]) => {
   return out.join(",");
 };
 
-let errors = 0, warnings = 0, hidden = 0, steps = 0;
+let errors = 0, warnings = 0, hidden = 0, swipe = 0, steps = 0;
 for (const { name, lesson, steps: input } of scenes) {
-  const { problems, hiddenLabels } = checkScene(lesson, input);
+  const { problems, hiddenLabels, swipeSteps } = checkScene(lesson, input);
   hidden += hiddenLabels;
+  swipe += swipeSteps;
   steps += input.length;
   const groups = new Map<string, { p: Problem; steps: number[] }>();
   for (const p of problems) {
@@ -60,5 +61,5 @@ for (const { name, lesson, steps: input } of scenes) {
     if (p.error) { errors++; console.error(`error ${line}`); } else { warnings++; console.warn(`warn  ${line}`); }
   }
 }
-console.log(`\nlayout: ${scenes.length} scene(s), ${steps} step(s) × desktop + phone, ${errors} error(s), ${warnings} warning(s)${hidden ? `, ${hidden} link label(s) left out for lack of room (by design)` : ""}`);
+console.log(`\nlayout: ${scenes.length} scene(s), ${steps} step(s) × desktop + phone, ${errors} error(s), ${warnings} warning(s)${hidden ? `, ${hidden} link label(s) left out for lack of room (by design)` : ""}${swipe ? `, ${swipe} phone step(s) zoomed in, where the reader swipes to see all of the step` : ""}`);
 if (errors) process.exitCode = 1;

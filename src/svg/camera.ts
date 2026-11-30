@@ -17,16 +17,24 @@ export interface CameraPlan { zoom: number; x: number; y: number; w: number; h: 
 export const MAX_ZOOM = 1.6;
 export const MIN_ZOOM = 0.3;
 export const ZOOM_STEP = 0.05;
+/** Canvases narrower than this are phones: they zoom in on the step and pan, instead of fitting everything. */
+export const PHONE_WIDTH = 560;
+export const isPhone = (w: number) => w < PHONE_WIDTH;
+/**
+ * The zoom a phone label needs: 0.9 × 10.5 px (the smallest label font) is about 9.5 px on screen,
+ * the least we accept for text a reader must read on a phone.
+ */
+export const READABLE_ZOOM = 0.9;
 /** Screen px kept clear around the content (less on phones, where every pixel counts). */
-export const marginFor = (canvasWidth: number) => (canvasWidth < 560 ? 10 : 16);
+export const marginFor = (canvasWidth: number) => (isPhone(canvasWidth) ? 10 : 16);
 /** Screen px the content must stay inside the current frame for the camera to hold still. */
 export const HOLD_MARGIN = 12;
 
-export function planCamera(b: Bounds, canvasW: number, canvasH: number, prev: CameraPlan | null): CameraPlan {
+export function planCamera(b: Bounds, canvasW: number, canvasH: number, prev: CameraPlan | null, minZoom = MIN_ZOOM): CameraPlan {
   const bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
   const m = marginFor(canvasW);
   const fit = Math.min(MAX_ZOOM, (canvasW - 2 * m) / bw, (canvasH - 2 * m) / bh);
-  const zoom = Math.max(MIN_ZOOM, Math.floor(fit / ZOOM_STEP + 1e-6) * ZOOM_STEP);
+  const zoom = Math.max(minZoom, Math.floor(fit / ZOOM_STEP + 1e-6) * ZOOM_STEP);
   const centred: CameraPlan = {
     zoom,
     x: b.x0 - (canvasW - bw * zoom) / 2 / zoom,
@@ -49,4 +57,35 @@ export function planCamera(b: Bounds, canvasW: number, canvasH: number, prev: Ca
     }
   }
   return centred;
+}
+
+/**
+ * Keep a frame inside the box where possible: on each axis, a frame bigger than the box is centred
+ * on it, a smaller one is held so it never shows more than a margin of empty space past the box.
+ * Returns the same object when nothing moved.
+ */
+function clampToBox(p: CameraPlan, box: Bounds, canvasW: number): CameraPlan {
+  const bw = Math.max(1, box.x1 - box.x0), bh = Math.max(1, box.y1 - box.y0);
+  const pad = marginFor(canvasW) / p.zoom;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  const x = p.w >= bw ? box.x0 + bw / 2 - p.w / 2 : clamp(p.x, box.x0 - pad, box.x1 + pad - p.w);
+  const y = p.h >= bh ? box.y0 + bh / 2 - p.h / 2 : clamp(p.y, box.y0 - pad, box.y1 + pad - p.h);
+  if (Math.abs(x - p.x) < 1e-9 && Math.abs(y - p.y) < 1e-9) return p;
+  return { ...p, x, y };
+}
+
+/**
+ * The frame for a phone. If the whole diagram can be shown at a readable size, show it (as on desktop).
+ * Otherwise zoom in to READABLE_ZOOM on the step's focus, kept inside the diagram where possible.
+ */
+export function planPhoneCamera(box: Bounds, focus: Bounds, canvasW: number, canvasH: number, prev: CameraPlan | null): CameraPlan {
+  const whole = planCamera(box, canvasW, canvasH, prev);
+  if (whole.zoom >= READABLE_ZOOM - 1e-6) return whole;
+  const p = planCamera(focus, canvasW, canvasH, prev, READABLE_ZOOM);
+  return clampToBox(p, box, canvasW);
+}
+
+/** Shift a phone frame by dx, dy scene units (a swipe), staying inside the diagram where possible. */
+export function panCamera(p: CameraPlan, box: Bounds, dx: number, dy: number, canvasW: number): CameraPlan {
+  return clampToBox({ ...p, x: p.x + dx, y: p.y + dy }, box, canvasW);
 }

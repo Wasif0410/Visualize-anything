@@ -40,6 +40,8 @@ const LEGEND = { request: "request", response: "response", secure: "secure", eve
 
 export function LessonView({ lesson, chapter, lessonIndexInChapter, step, onStep, hasNext, onNextLesson, reducedMotion, aside }: Props) {
   const [playing, setPlaying] = useState(true);
+  // Phones zoom in on each step; Fit shows the whole diagram instead (desktop ignores it).
+  const [fit, setFit] = useState(false);
   const [replay, setReplay] = useState(0);
   const [deeperOpen, setDeeperOpen] = useState(readDeeperOpen);
   const toggleDeeper = (open: boolean) => { setDeeperOpen(open); saveDeeperOpen(open); };
@@ -111,10 +113,13 @@ export function LessonView({ lesson, chapter, lessonIndexInChapter, step, onStep
               <button className="ctrl-btn" onClick={() => setPlaying((p) => !p)} title="Pause (Space)" aria-pressed={!playing}>
                 {playing ? <PauseGlyph /> : <PlayGlyph />}<span>{playing ? "Pause" : "Play"}</span>
               </button>
+              <button className="ctrl-btn ctrl-btn--fit" onClick={() => setFit((f) => !f)} title="Show the whole diagram" aria-pressed={fit}>
+                <Icon name="layers" size={13} /><span>{fit ? "Zoom" : "Fit"}</span>
+              </button>
             </div>
           </div>
           <div className="scene-box">
-            <Scene lesson={lesson} state={view} fresh={fresh} playing={playing} runKey={`${lesson.id}-${step}-${replay}`} reducedMotion={reducedMotion} />
+            <Scene lesson={lesson} state={view} fresh={fresh} playing={playing} runKey={`${lesson.id}-${step}-${replay}`} reducedMotion={reducedMotion} fit={fit} />
           </div>
           {legendKinds.length > 0 && (
             <div className="legend" aria-label="Legend">

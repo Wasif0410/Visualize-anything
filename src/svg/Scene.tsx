@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { Flow, IconName, Lesson, NodeStatus, SceneNode, Tone } from "../types";
 import { SceneIcon } from "../scene/icons";
 import { modelFor, SIZE } from "../lib/modelKind";
@@ -7,7 +7,7 @@ import { Defs, INK, TONE } from "./prims";
 import { Model } from "./models";
 import { along, routeLesson } from "./route";
 import { edgeArrows, layoutScene, PILL_H, zoneCorners, type Rect, type SceneState } from "./layout";
-import { planCamera, type CameraPlan } from "./camera";
+import { isPhone, panCamera, planCamera, planPhoneCamera, type CameraPlan } from "./camera";
 
 /**
  * The lesson diagram, drawn in SVG the way the reference draws it.
@@ -30,6 +30,8 @@ interface Props {
   onNodeClick?: (id: string) => void;
   /** Node to mark as selected (a ring, without dimming the rest). */
   selected?: string;
+  /** true = always show the whole diagram (the desktop behaviour). Phones otherwise zoom in on the step and pan. */
+  fit?: boolean;
 }
 
 type Vis = "hidden" | "dim" | "on";
@@ -37,7 +39,7 @@ type Vis = "hidden" | "dim" | "on";
 
 const DOT: Record<NonNullable<Flow["kind"]>, string> = { request: "request", response: "response", secure: "secure", event: "event" };
 
-export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, onNodeClick, selected }: Props) {
+export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, onNodeClick, selected, fit = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const fade = useRef<SVGRadialGradientElement>(null);
@@ -47,7 +49,7 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, on
   const visOf = (id: string): Vis => (!state.visible.has(id) ? "hidden" : dimming && !state.focus.has(id) ? "dim" : "on");
 
   // Where everything goes (src/svg/layout.ts): the same pure code `npm run layout` checks.
-  const { solids, zones, edges, labels, box } = useMemo(
+  const { solids, zones, edges, labels, box, focusBox } = useMemo(
     () => layoutScene(lesson, state, fresh, routes, arrows),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lesson, routes, arrows, state.visible, state.badges, state.focus, state.flows, fresh],
@@ -55,12 +57,17 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, on
   const screenRoute = (id: string): Pt[] => routes.get(id)!.pts.map((p) => P(p.x, p.y));
 
   /* ---------------------------------------------- animation loop: camera glide + travelling dots */
-  const live = useRef({ box, playing, reducedMotion, clock: 0, sceneId: lesson.id });
+  const live = useRef({ box, focusBox, fit, playing, reducedMotion, clock: 0, sceneId: lesson.id, zoom: 0, canPan: false, dragging: false });
   live.current.box = box;
+  live.current.focusBox = focusBox;
+  live.current.fit = fit;
   live.current.playing = playing;
   live.current.reducedMotion = reducedMotion;
   live.current.sceneId = lesson.id;
   useEffect(() => { live.current.clock = 0; }, [runKey]);
+  // Phone pan (swipe), in scene units from the planned frame. Reset whenever the frame is re-planned.
+  const pan = useRef({ dx: 0, dy: 0 });
+  const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
 
   const dotPlan = state.flows.flatMap((f, i) => {
     if (!state.visible.has(f.edge) || !routes.has(f.edge)) return [];
@@ -75,7 +82,7 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, on
     let raf = 0, last = performance.now(), snap = false;
     const cam = { cx: 0, cy: 0, s: 0 };
     // The frame for the current content; re-planned only when the content, canvas or scene changes.
-    let planned: { box: Rect; cw: number; ch: number; sceneId: string; plan: CameraPlan } | null = null;
+    let planned: { box: Rect; focus: Rect; fit: boolean; cw: number; ch: number; sceneId: string; plan: CameraPlan } | null = null;
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -84,14 +91,26 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, on
       if (el && sv) {
         const cw = el.clientWidth, ch = el.clientHeight;
         if (cw > 0 && ch > 0) {
-          if (!planned || planned.box !== L.box || planned.cw !== cw || planned.ch !== ch || planned.sceneId !== L.sceneId) {
+          const phoneZoom = isPhone(cw) && !L.fit;
+          if (!planned || planned.box !== L.box || planned.focus !== L.focusBox || planned.fit !== L.fit || planned.cw !== cw || planned.ch !== ch || planned.sceneId !== L.sceneId) {
             // A new scene starts fresh; within one, the previous frame may be held (see camera.ts).
             const prev = planned && planned.sceneId === L.sceneId ? planned.plan : null;
-            planned = { box: L.box, cw, ch, sceneId: L.sceneId, plan: planCamera(L.box, cw, ch, prev) };
+            const plan = phoneZoom ? planPhoneCamera(L.box, L.focusBox, cw, ch, prev) : planCamera(L.box, cw, ch, prev);
+            planned = { box: L.box, focus: L.focusBox, fit: L.fit, cw, ch, sceneId: L.sceneId, plan };
+            pan.current = { dx: 0, dy: 0 };
           }
-          const p = planned.plan;
+          let p = planned.plan;
+          // A phone frame that shows less than the diagram can be panned by swiping (clamped inside it).
+          const bw = L.box.x1 - L.box.x0, bh = L.box.y1 - L.box.y0;
+          L.canPan = phoneZoom && (p.w < bw - 1e-6 || p.h < bh - 1e-6);
+          if (L.canPan && (pan.current.dx !== 0 || pan.current.dy !== 0)) {
+            const q = panCamera(p, L.box, pan.current.dx, pan.current.dy, cw);
+            pan.current = { dx: q.x - p.x, dy: q.y - p.y };
+            p = q;
+          }
+          L.zoom = p.zoom;
           const goal = { cx: p.x + p.w / 2, cy: p.y + p.h / 2, s: p.zoom };
-          if (cam.s === 0 || L.reducedMotion || snap) Object.assign(cam, goal);
+          if (cam.s === 0 || L.reducedMotion || snap || L.dragging) Object.assign(cam, goal);
           else {
             const k = 1 - Math.exp(-dt * 3.6);
             cam.cx += (goal.cx - cam.cx) * k;
@@ -132,8 +151,43 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, on
 
   const freshKey = (id: string) => (fresh.has(id) ? `${id}@${runKey}` : id);
 
+  // Swipe to pan a phone frame. A small move is still a tap (so node clicks work); past 4 px it drags.
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !live.current.canPan) return;
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const mx = e.clientX - d.x, my = e.clientY - d.y;
+    if (!d.moved) {
+      if (Math.hypot(mx, my) < 4) return;
+      d.moved = true;
+      live.current.dragging = true;
+      wrap.current?.setPointerCapture(e.pointerId);
+    }
+    d.x = e.clientX;
+    d.y = e.clientY;
+    const z = live.current.zoom || 1;
+    pan.current = { dx: pan.current.dx - mx / z, dy: pan.current.dy - my / z };
+  };
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    live.current.dragging = false;
+    if (d.moved) wrap.current?.releasePointerCapture?.(e.pointerId);
+  };
+
   return (
-    <div className="scene-wrap" ref={wrap}>
+    <div
+      className="scene-wrap"
+      ref={wrap}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+    >
       <svg ref={svg} className="scene-svg" role={onNodeClick ? "group" : "img"} aria-label={`Diagram: ${lesson.title}`} preserveAspectRatio="xMidYMid meet">
         <Defs />
         <defs>
