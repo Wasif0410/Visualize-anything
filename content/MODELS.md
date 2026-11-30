@@ -1,7 +1,8 @@
 # Model spec (SVG, reference technique)
 
 Every thing in a lesson diagram is drawn by one **model**: a small React
-component that returns SVG. The look copies https://designed-to-scale.vercel.app/:
+component that returns SVG. The look follows Dilum Sanjaya's Designed to Scale
+(https://designed-to-scale.vercel.app/):
 soft pastel isometric objects, rounded corners, gradient faces, one dark ink
 outline, a soft blurred shadow, a thin white rim light. Clean and simple, never
 busy.

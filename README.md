@@ -103,7 +103,8 @@ Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 
 ## Credits
 
-The look follows the isometric lessons of [designed-to-scale](https://designed-to-scale.vercel.app/). The codebase tour grew out of Blueprint, built at Terminal X26 in Toronto with [omer-chandna](https://github.com/omer-chandna).
+- **Design:** the visual style, layout and camera are modelled on [Designed to Scale](https://designed-to-scale.vercel.app/), the interactive system design course by **Dilum Sanjaya** ([@DilumSanjaya](https://x.com/DilumSanjaya)). The isometric look is his; all the code here is our own.
+- **Codebase tours:** grew out of Blueprint, built at Terminal X26 in Toronto with [omer-chandna](https://github.com/omer-chandna).
 
 ## License
 

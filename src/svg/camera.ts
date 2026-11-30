@@ -1,5 +1,5 @@
 /**
- * Camera framing, matching the reference tour (designed-to-scale):
+ * Camera framing, matching the reference tour (Designed to Scale by Dilum Sanjaya):
  * - Fit everything shown, with a 16 px margin, never closer than 1.6x.
  * - Snap the zoom DOWN to steps of 0.05, so it moves in clear steps instead of drifting.
  * - Hold still between steps: if the zoom stays the same (or would grow by less than ~10%),
