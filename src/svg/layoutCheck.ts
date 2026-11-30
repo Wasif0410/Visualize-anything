@@ -1,0 +1,97 @@
+import type { Lesson } from "../types";
+import { viewAt } from "../lib/lessonState";
+import { footprint } from "../lib/modelKind";
+import { routeLesson } from "./route";
+import { marginFor, MIN_ZOOM, planCamera, type CameraPlan } from "./camera";
+import { edgeArrows, EDGE_FONT, layoutScene, NODE_FONT, type Rect, type SceneState } from "./layout";
+
+/**
+ * Layout checks for a scene, step by step, using the same pure code the browser draws from
+ * (layout.ts, route.ts, camera.ts). No DOM, no screenshots: `npm run layout` runs it over every
+ * lesson in about a second. Problems found:
+ * - a link drawn through a model it doesn't connect (error)
+ * - two labels on top of each other (error)
+ * - a step that doesn't fit the canvas, so part of it is cut off (error on desktop; a warning on
+ *   phones, where the canvas is small for every tour)
+ * - labels shrinking smaller than in any of the template's samples, because a step shows too much (warning)
+ */
+
+/** The scene canvas (px) in a 1280×800 desktop window and on a 390×844 phone, measured in the app. */
+export const CANVAS = { desktop: { w: 617, h: 381 }, phone: { w: 352, h: 286 } };
+export type Size = keyof typeof CANVAS;
+
+/** Desktop label text (screen px) below which a step is flagged. The samples go down to about 4.2px. */
+export const MIN_DESKTOP_TEXT = 4.2;
+
+export interface StepInput { state: SceneState; fresh: Set<string> }
+export interface Problem { step: number; size: Size | "-"; text: string; error: boolean }
+
+/** The state and the newly shown ids at every step, the way LessonView builds them. */
+export function stepsOf(lesson: Lesson): StepInput[] {
+  let prev = new Set<string>();
+  return lesson.steps.map((_, i) => {
+    const state = viewAt(lesson, i);
+    const fresh = new Set([...state.visible].filter((id) => !prev.has(id)));
+    prev = state.visible;
+    return { state, fresh };
+  });
+}
+
+const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+/** Does the segment p→q pass through the rectangle? Liang–Barsky clipping. */
+export function segmentHits(p: { x: number; y: number }, q: { x: number; y: number }, r: Rect): boolean {
+  let t0 = 0, t1 = 1;
+  const dx = q.x - p.x, dy = q.y - p.y;
+  for (const [pp, qq] of [[-dx, p.x - r.x0], [dx, r.x1 - p.x], [-dy, p.y - r.y0], [dy, r.y1 - p.y]]) {
+    if (pp === 0) { if (qq < 0) return false; continue; }
+    const t = qq / pp;
+    if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t1 - t0 > 1e-6;
+}
+
+export function checkScene(lesson: Lesson, steps: StepInput[], canvas: Record<Size, { w: number; h: number }> = CANVAS): { problems: Problem[]; hiddenLabels: number } {
+  const routes = routeLesson(lesson);
+  const arrows = edgeArrows(lesson);
+  const cams: Record<Size, CameraPlan | null> = { desktop: null, phone: null };
+  const problems: Problem[] = [];
+  let hiddenLabels = 0;
+  steps.forEach(({ state, fresh }, i) => {
+    const L = layoutScene(lesson, state, fresh, routes, arrows);
+    const add = (size: Size | "-", text: string, error = true) => problems.push({ step: i + 1, size, text, error });
+
+    // Links through models they don't connect (the model shrunk a little, so grazing a corner is fine).
+    for (const e of L.edges) {
+      const pts = routes.get(e.id)!.pts;
+      for (const n of L.solids) {
+        if (n.id === e.from || n.id === e.to) continue;
+        const f = footprint(n), hw = (f.w / 2) * 0.8, hd = (f.d / 2) * 0.8;
+        const r = { x0: n.x - hw, x1: n.x + hw, y0: n.y - hd, y1: n.y + hd };
+        if (pts.some((p, k) => k > 0 && segmentHits(pts[k - 1], p, r))) add("-", `link ${e.id} runs through ${n.id}`);
+      }
+    }
+    // Labels on top of each other (pills inset 2px, so touching edges are fine).
+    for (let a = 0; a < L.labels.length; a++) for (let b = a + 1; b < L.labels.length; b++) {
+      const A = L.labels[a], B = L.labels[b];
+      const ra = { x0: A.x - A.w / 2 + 2, x1: A.x + A.w / 2 - 2, y0: A.y + 2, y1: A.y + 20 };
+      const rb = { x0: B.x - B.w / 2 + 2, x1: B.x + B.w / 2 - 2, y0: B.y + 2, y1: B.y + 20 };
+      if (overlap(ra, rb) > 0) add("-", `labels "${A.text}" and "${B.text}" overlap`);
+    }
+    hiddenLabels += L.droppedLabels.length; // by design (clean beats complete): counted, not listed
+
+    // Fit and text size at each canvas size, with the camera holding between steps as the app does.
+    for (const size of ["desktop", "phone"] as Size[]) {
+      const { w, h } = canvas[size], m = marginFor(w);
+      const bw = L.box.x1 - L.box.x0, bh = L.box.y1 - L.box.y0;
+      const fit = Math.min((w - 2 * m) / bw, (h - 2 * m) / bh);
+      const cam = (cams[size] = planCamera(L.box, w, h, cams[size]));
+      // At the smallest zoom, how far the content runs past the canvas edge (screen px, each side).
+      const over = fit < MIN_ZOOM ? Math.max(bw * MIN_ZOOM - w, bh * MIN_ZOOM - h) / 2 : 0;
+      if (over > 2) add(size, `cut off: the diagram runs about ${over.toFixed(0)}px past the edge; show fewer models at once or move them closer`, size === "desktop");
+      const px = Math.min(NODE_FONT, EDGE_FONT) * cam.zoom;
+      if (size === "desktop" && px < MIN_DESKTOP_TEXT) add(size, `labels shrink to ${px.toFixed(1)}px to fit, smaller than any sample: show fewer models at once or move them closer`, false);
+    }
+  });
+  return { problems, hiddenLabels };
+}

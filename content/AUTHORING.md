@@ -120,5 +120,5 @@ Order the middle as the story needs (a case often comes right after the mechanis
 ```sh
 npm run validate   # must print 0 error(s)
 npm run check      # TypeScript
-npm run dev        # then step through every lesson at http://127.0.0.1:4340
+npm run layout     # every step at desktop and phone size: no lines through models, no labels on top of each other, nothing cut off
 ```
