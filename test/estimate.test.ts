@@ -7,8 +7,10 @@ import { countLines, factor, PLANS } from "../scripts/estimate.mjs";
 test("estimate: cost grows slowly with size, is capped, and overview costs less", () => {
   assert.equal(factor(100, "technical"), 1);
   assert.equal(factor(50, "technical"), 1); // never below the measured run
-  assert.ok(factor(6400, "technical") > 1.9 && factor(6400, "technical") < 2.1);
-  assert.equal(factor(1e9, "technical"), 3);
+  // The measured portfolio run: 3,009 lines cost 1.47× and took 1.8× as long as ShopFast.
+  assert.ok(Math.abs(factor(3009, "technical") - 1.47) < 0.1);
+  assert.ok(Math.abs(factor(3009, "technical", "time") - 1.8) < 0.1);
+  assert.equal(factor(1e12, "technical", "time"), 3);
   assert.ok(factor(6400, "overview") < factor(6400, "technical"));
 });
 
