@@ -119,8 +119,9 @@ test("appScene draws every node and edge, passes the engine's checks, and is det
 });
 
 test("every finding's evidence matches the sample codebase line for line", () => {
-  // The sample shop the demo analysis describes (also at github.com/Wasif0410/shopfast-demo).
-  const root = join(import.meta.dirname, "fixtures/shopfast-demo");
+  // The repo the analysis describes: TOUR_REPO_DIR=/path/to/repo npm test, or the bundled sample shop
+  // (also at github.com/Wasif0410/shopfast-demo).
+  const root = process.env.TOUR_REPO_DIR ?? join(import.meta.dirname, "fixtures/shopfast-demo");
   for (const f of model.findings) {
     if (!f.evidence) continue;
     const lines = readFileSync(join(root, f.evidence.file), "utf8").split("\n");

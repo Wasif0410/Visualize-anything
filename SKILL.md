@@ -1,0 +1,45 @@
+---
+name: visualize-anything
+description: Build an interactive, step-by-step isometric visual tour of anything, as a small web app. Two profiles. "code" turns a GitHub repo or code folder into a tour of how the app works (Learn), what is broken with file:line (Errors) and what it needs for production (Improve), with a ready-to-paste fix prompt on every finding. "general" turns any other topic (a process, a product, a business, a concept) into story lessons. Use when the user types /visualize-anything, or asks to visualize, map, explain visually, onboard someone to, or make an interactive diagram or tour of a codebase, system or topic.
+---
+
+# /visualize-anything
+
+You build a tour: a Vite + React site where each lesson is an isometric diagram that grows one piece per step, with plain-language text beside it. This folder (the one holding this SKILL.md) is the template. You copy it, write the content, verify it, and hand back a running site.
+
+## 0. Pick the profile
+
+- **code**: the user gave a GitHub URL, a repo, or a folder with source code, or asked about "my app / codebase". Read [profiles/code.md](profiles/code.md).
+- **general**: anything else. Read [profiles/general.md](profiles/general.md).
+- The user can force one: `/visualize-anything code …` or `/visualize-anything general …`. If it's genuinely unclear, ask once.
+
+## 1. Set up the project
+
+1. Copy this folder to a new folder **next to** the thing being visualized, never inside it (e.g. `../<name>-tour/`). Skip `.git`, `node_modules` and `dist`. Don't touch the user's repo except to read it.
+2. In the copy:
+   - `.env`: `VITE_PROFILE=code` or `VITE_PROFILE=general`.
+   - `src/site.config.ts`: name, accent, title, credit. `index.html`: `<title>` and description.
+   - Delete the other profile's sample lessons (`src/content/general/` or `src/content/code/`). Keep the sample of your own profile open as a reference until your content replaces it.
+3. `npm install`, then `npm run dev` (http://127.0.0.1:4340) to see the sample before you change anything.
+
+## 2. Build the content
+
+Follow your profile file. It covers research, the facts or the app model, lesson planning and writing. Always:
+- Read [DESIGN.md](DESIGN.md) first. Its rules are requirements, not suggestions.
+- Write lessons as data, following [content/AUTHORING.md](content/AUTHORING.md).
+- Only state facts you can point to (a source for general, a file and line for code).
+- Need an object the 25 models don't cover? Follow [content/MODELS.md](content/MODELS.md) and check it at `#/gallery/<kind>`.
+
+## 3. Verify (don't skip)
+
+1. `npm run verify`: type check, lesson and model checks, unit tests, both builds. All must pass.
+2. Step through **every** lesson in the browser, in light and dark mode and at phone width. Look for overlapping lines, arrows pointing the wrong way, labels covering things, steps that add more than one new piece, and anything you can't read.
+3. Code profile: `TOUR_REPO_DIR=<path to the repo> npm test` proves every quoted snippet matches the real file line for line.
+
+## 4. Hand it back
+
+Tell the user how to open it (`npm run dev`, the URL), list the chapters and lessons, and for code, the findings with their severity. Offer `npm run build` for a static site (`dist/`) that deploys anywhere, including Vercel.
+
+## Using cheaper agents
+
+For big tours, have subagents write individual lessons or models from a tight spec (the lesson's facts, its nodes and its step plan). Review every result yourself, in the browser, before showing the user.
