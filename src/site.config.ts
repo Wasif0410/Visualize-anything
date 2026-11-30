@@ -11,7 +11,7 @@
 export type Profile = "general" | "code";
 
 export const site = {
-  /** Set VITE_PROFILE in .env ("general" or "code"); `npm run dev:code` previews the code profile. */
+  /** Set VITE_PROFILE ("general" or "code") and VITE_DEPTH ("overview" or "technical") in .env; `npm run dev:code` previews the code profile. */
   profile: __PROFILE__ as Profile,
   /** Brand in the top bar: name, then an emphasised word. */
   name: "Visualize",

@@ -1,27 +1,52 @@
 # Writing a lesson
 
-Every lesson is one TypeScript file that exports `lesson` (type `Lesson` from `src/types.ts`). The engine draws it; you only write data. Lessons live in one folder per profile and mode, each with a `chapters.ts` that lists the order:
+Every lesson is one TypeScript file that exports `lesson` (type `Lesson` from `src/types.ts`). The engine draws it; you only write data. Lessons live in one folder per profile, depth and mode, each with a `chapters.ts` that lists the order (`<depth>` is `overview` or `technical`, matching `VITE_DEPTH` in `.env`):
 
 | Profile | Folder |
 |---|---|
-| general | `src/content/general/learn/` |
-| code | `src/content/code/learn/`, `src/content/code/errors/`, `src/content/code/improve/` |
+| general | `src/content/general/<depth>/learn/` |
+| code | `src/content/code/<depth>/learn/`, `…/errors/`, `…/improve/` |
 
 Create the file, add its id to that folder's `chapters.ts`, run `npm run validate`.
 
-**Copy the structure and tone of a reference lesson:** `src/content/general/learn/big-picture.ts` (general) or `src/content/code/errors/n-plus-one.ts` (code). `inside-the-app.ts` shows the hub layout; `how-code-ships.ts` shows a loop.
+**Copy the structure and tone of a reference lesson for your depth:**
+
+| | general | code |
+|---|---|---|
+| overview | `src/content/general/overview/learn/big-picture.ts` | `src/content/code/overview/learn/your-app.ts` |
+| technical | `src/content/general/technical/learn/big-picture.ts` | `src/content/code/technical/errors/n-plus-one.ts` |
+
+`inside-the-app.ts` shows the hub layout; `how-code-ships.ts` shows a loop.
+
+## Two depths
+The person running the skill picks one for the whole tour (`VITE_DEPTH`). Same engine, same look, same rules for the scene; what changes is how far the words go.
+
+| | **overview** | **technical** |
+|---|---|---|
+| For | Anyone: stakeholders, customers, newcomers | People who build or run it |
+| Shape | One journey, start to finish: the situation, one piece per step, a recap | The arc below: mechanism, case, fix, trade-off, insight |
+| Words | Everyday words. A technical term only when the reader needs it, explained in the same sentence | The real terms (cache-aside, TTL, idempotency key), each defined the first time |
+| Numbers | Only the ones that tell the story ("about two seconds") | With the working behind them, marked as estimates |
+| Steps | About 8–10 | 7–12 |
+| Tags | `problem`/`overview`, the mechanism tags, `recap`; no `case`, `trade-off` or `insight` | All of them; `case`, `trade-off` and `insight` are required |
+| Under the hood | None | At least one per lesson |
+
+An overview is not a technical lesson with the hard parts cut off. Write it for its reader from the start: follow one concrete thing (an order, a payment, a request) and let each step add the next piece it meets.
 
 ## Audience and tone
-- **Technical in substance, plain in wording.** Teach the real mechanism with its real name: **cache-aside**, **TTL**, **N+1 query**, **idempotency key**, **p95 latency**. Explain each term in the same sentence the first time ("a **TTL**: how long a copy may be kept before it must be fetched again"). A smart non-engineer follows every step; an engineer learns something they didn't know.
+These apply to both depths; the technical ones are marked.
+
+## Audience and tone
+- **Technical depth: technical in substance, plain in wording.** Teach the real mechanism with its real name: **cache-aside**, **TTL**, **N+1 query**, **idempotency key**, **p95 latency**. Explain each term in the same sentence the first time ("a **TTL**: how long a copy may be kept before it must be fetched again"). A smart non-engineer follows every step; an engineer learns something they didn't know.
 - Plain English, short sentences, active voice. **One idea per step.**
-- **Show the numbers and where they come from.** "50 price queries × 1,000 pages a second = 50,000 queries a second, against a limit of about 2,000." Mark estimates as estimates.
+- **Technical depth: show the numbers and where they come from.** "50 price queries × 1,000 pages a second = 50,000 queries a second, against a limit of about 2,000." Mark estimates as estimates.
 - **Facts about the subject** come only from `content/FACTS.md` (general profile) **or from the code itself, with file and line** (code profile). If you can't point to it, don't state it.
 - **General technical knowledge** (how a cache, a queue or an N+1 query behaves) is welcome; it's what makes a lesson worth reading. Keep it mainstream and correct, and list each claim under **Concepts** in `content/FACTS.md` with a source (official docs or a well-known reference).
 - Never present planned work as live. Use the tag `planned` and say "planned" / "will".
 - No secrets, keys, internal hostnames or people's emails.
 
-## The arc
-A lesson that only names the problem and the fix describes; it doesn't teach. Every lesson follows this arc, and `npm run validate` checks it. The tag is the pill above the step title.
+## The arc (technical depth)
+A lesson that only names the problem and the fix describes; it doesn't teach. Every technical lesson follows this arc, and `npm run validate` checks it. The tag is the pill above the step title.
 
 | Part | Tag | What it does |
 |---|---|---|
@@ -37,7 +62,7 @@ Order the middle as the story needs (a case often comes right after the mechanis
 ### Levels
 `level` is **Beginner**, **Intermediate** or **Advanced**: how much the lesson assumes, not how long it is. In a Learn tab, order lessons as a ladder (the validator checks that levels never go down): the whole system first, then each part, then the hard parts.
 
-### Under the hood
+### Under the hood (technical depth)
 `deeper` adds a closed **Under the hood** section to a step for engineers: the exact mechanism, the code, the query, the working behind a number. Readers who skip it still follow the lesson. Give at least one step per lesson one; good places are the mechanism, the fix and the trade-off.
 - `text`: 1–2 paragraphs, at most 320 chars each.
 - `code`: up to 2 blocks, each at most 12 lines of at most 100 chars (it scrolls sideways; keep code you write under about 64), with a `label`.
@@ -46,12 +71,12 @@ Order the middle as the story needs (a case often comes right after the mechanis
 ## Limits (checked by `npm run validate`)
 | Thing | Limit |
 |---|---|
-| Steps | 7–12, following the arc above |
+| Steps | 7–12, following your depth's shape (overview: aim for 8–10) |
 | New models per step | at most 1 (zones and links don't count) |
 | Paragraphs per step | 1–2, at most 240 chars each |
 | Callout | at most 170 chars; on about half the steps |
 | `learn` items | 3–5, each ticked by the end |
-| Under the hood | on at least 1 step; text 1–2 × 320 chars; up to 2 code blocks of 12 lines × 100 chars |
+| Under the hood | technical: on at least 1 step (overview: none); text 1–2 × 320 chars; up to 2 code blocks of 12 lines × 100 chars |
 | Lesson `summary` | at most 140 chars |
 | Step `title` / `short` | at most 48 / 14 chars |
 | Module and app labels (on the front face) | label at most 12, sublabel at most 14 |

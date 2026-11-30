@@ -2,12 +2,13 @@ import type { Chapter, Lesson } from "../types";
 import { arrange } from "../lib/arrange";
 
 /**
- * Hand-written lessons, per profile and per mode:
- *   src/content/general/learn/          general profile (Learn only)
- *   src/content/code/{learn,errors,improve}/   code profile
+ * Hand-written lessons, per profile, depth and mode:
+ *   src/content/general/{overview,technical}/learn/                 general profile (Learn only)
+ *   src/content/code/{overview,technical}/{learn,errors,improve}/   code profile
+ * The build loads one profile (VITE_PROFILE) at one depth (VITE_DEPTH); the rest is left out.
  * Every file in a folder (except chapters.ts) exports `lesson`; chapters.ts lists the order.
  * Adding a lesson is: create the file, add its id to that folder's chapters.ts, run `npm run validate`.
- * A profile you don't use can be deleted: missing folders simply load nothing.
+ * A profile or depth you don't use can be deleted: missing folders simply load nothing.
  */
 export type Mode = "learn" | "errors" | "improve";
 
@@ -18,23 +19,51 @@ export interface ModeContent { chapters: Chapter[]; lessons: Map<string, Lesson>
 
 type LessonMods = Record<string, { lesson: Lesson }>;
 type ChapterMods = Record<string, { chapters: Chapter[] }>;
+type Lessons = { lesson: Lesson };
+type Chapters = { chapters: Chapter[] };
 
-// import.meta.glob needs literal patterns, so each folder is listed once here.
-const lessonMods: Record<string, LessonMods> = __PROFILE__ === "code"
-  ? {
-    learn: import.meta.glob<{ lesson: Lesson }>(["./code/learn/*.ts", "!./code/learn/chapters.ts"], { eager: true }),
-    errors: import.meta.glob<{ lesson: Lesson }>(["./code/errors/*.ts", "!./code/errors/chapters.ts"], { eager: true }),
-    improve: import.meta.glob<{ lesson: Lesson }>(["./code/improve/*.ts", "!./code/improve/chapters.ts"], { eager: true }),
+// import.meta.glob needs literal patterns, so each folder is listed once here. The profile and depth
+// are build-time constants, so only the active branch (and its lessons) ends up in the bundle.
+function lessonModules(): Record<string, LessonMods> {
+  if (__PROFILE__ === "code") {
+    return __DEPTH__ === "overview"
+      ? {
+        learn: import.meta.glob<Lessons>(["./code/overview/learn/*.ts", "!./code/overview/learn/chapters.ts"], { eager: true }),
+        errors: import.meta.glob<Lessons>(["./code/overview/errors/*.ts", "!./code/overview/errors/chapters.ts"], { eager: true }),
+        improve: import.meta.glob<Lessons>(["./code/overview/improve/*.ts", "!./code/overview/improve/chapters.ts"], { eager: true }),
+      }
+      : {
+        learn: import.meta.glob<Lessons>(["./code/technical/learn/*.ts", "!./code/technical/learn/chapters.ts"], { eager: true }),
+        errors: import.meta.glob<Lessons>(["./code/technical/errors/*.ts", "!./code/technical/errors/chapters.ts"], { eager: true }),
+        improve: import.meta.glob<Lessons>(["./code/technical/improve/*.ts", "!./code/technical/improve/chapters.ts"], { eager: true }),
+      };
   }
-  : { learn: import.meta.glob<{ lesson: Lesson }>(["./general/learn/*.ts", "!./general/learn/chapters.ts"], { eager: true }) };
+  return __DEPTH__ === "overview"
+    ? { learn: import.meta.glob<Lessons>(["./general/overview/learn/*.ts", "!./general/overview/learn/chapters.ts"], { eager: true }) }
+    : { learn: import.meta.glob<Lessons>(["./general/technical/learn/*.ts", "!./general/technical/learn/chapters.ts"], { eager: true }) };
+}
 
-const chapterMods: Record<string, ChapterMods> = __PROFILE__ === "code"
-  ? {
-    learn: import.meta.glob<{ chapters: Chapter[] }>("./code/learn/chapters.ts", { eager: true }),
-    errors: import.meta.glob<{ chapters: Chapter[] }>("./code/errors/chapters.ts", { eager: true }),
-    improve: import.meta.glob<{ chapters: Chapter[] }>("./code/improve/chapters.ts", { eager: true }),
+function chapterModules(): Record<string, ChapterMods> {
+  if (__PROFILE__ === "code") {
+    return __DEPTH__ === "overview"
+      ? {
+        learn: import.meta.glob<Chapters>("./code/overview/learn/chapters.ts", { eager: true }),
+        errors: import.meta.glob<Chapters>("./code/overview/errors/chapters.ts", { eager: true }),
+        improve: import.meta.glob<Chapters>("./code/overview/improve/chapters.ts", { eager: true }),
+      }
+      : {
+        learn: import.meta.glob<Chapters>("./code/technical/learn/chapters.ts", { eager: true }),
+        errors: import.meta.glob<Chapters>("./code/technical/errors/chapters.ts", { eager: true }),
+        improve: import.meta.glob<Chapters>("./code/technical/improve/chapters.ts", { eager: true }),
+      };
   }
-  : { learn: import.meta.glob<{ chapters: Chapter[] }>("./general/learn/chapters.ts", { eager: true }) };
+  return __DEPTH__ === "overview"
+    ? { learn: import.meta.glob<Chapters>("./general/overview/learn/chapters.ts", { eager: true }) }
+    : { learn: import.meta.glob<Chapters>("./general/technical/learn/chapters.ts", { eager: true }) };
+}
+
+const lessonMods = lessonModules();
+const chapterMods = chapterModules();
 
 function build(mode: Mode): ModeContent {
   const chapters = Object.values(chapterMods[mode] ?? {})[0]?.chapters ?? [];
@@ -50,7 +79,7 @@ export const content: Record<Mode, ModeContent> = {
   improve: build("improve"),
 };
 
-/** Which mode a lesson belongs to (lesson ids are unique within a profile; the validator checks). */
+/** Which mode a lesson belongs to (lesson ids are unique within a profile and depth; the validator checks). */
 export function modeOfLesson(id: string): Mode | undefined {
   return MODES.find((m) => content[m].lessons.has(id));
 }

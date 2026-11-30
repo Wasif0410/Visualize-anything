@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -138,10 +138,14 @@ test("every finding's evidence matches the sample codebase line for line", () =>
 test("every 'Under the hood' block that quotes the repo (label with file:line) matches it line for line", async () => {
   const root = process.env.TOUR_REPO_DIR ?? join(import.meta.dirname, "fixtures/shopfast-demo");
   const dir = join(import.meta.dirname, "../src/content/code");
+  // Every folder of code lessons, at either depth: src/content/code/<depth>/<mode>/.
+  const folders = existsSync(dir)
+    ? readdirSync(dir).flatMap((depth) => readdirSync(join(dir, depth)).map((mode) => join(dir, depth, mode)))
+    : [];
   let quotes = 0;
-  for (const mode of readdirSync(dir)) {
-    for (const file of readdirSync(join(dir, mode)).filter((f) => f.endsWith(".ts") && f !== "chapters.ts")) {
-      const { lesson } = (await import(pathToFileURL(join(dir, mode, file)).href)) as { lesson: Lesson };
+  for (const folder of folders) {
+    for (const file of readdirSync(folder).filter((f) => f.endsWith(".ts") && f !== "chapters.ts")) {
+      const { lesson } = (await import(pathToFileURL(join(folder, file)).href)) as { lesson: Lesson };
       for (const [i, s] of lesson.steps.entries()) for (const b of s.deeper?.code ?? []) {
         const ref = b.label.match(/([\w./-]+\.[a-z]+):(\d+)/);
         if (!ref) continue;
@@ -150,7 +154,8 @@ test("every 'Under the hood' block that quotes the repo (label with file:line) m
       }
     }
   }
-  assert.ok(quotes > 0, "the sample lessons quote the repo at least once");
+  // The bundled sample's technical lessons quote ShopFast; a user's own tour may not quote at all.
+  if (model.repo.sample && existsSync(join(dir, "technical"))) assert.ok(quotes > 0, "the sample lessons quote the repo at least once");
 });
 
 test("quotes still match when the analysed repo was checked out with Windows (CRLF) line endings", () => {

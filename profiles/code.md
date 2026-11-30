@@ -7,7 +7,7 @@ For a GitHub repo or a folder of source code. Output: three tabs.
 
 Every finding gets a **Fix prompt**: a popup with a prompt the user pastes into their own AI agent, built automatically by `src/code/model/fixPrompt.ts`. Nothing is ever pushed or opened for the user; the lesson explains the fix, the prompt hands it to their agent.
 
-Sample to copy the shape from: `src/code/model/data/app-model.json` and `src/content/code/` (ShopFast, a small Next.js shop with deliberate flaws; its source is in `test/fixtures/shopfast-demo/`).
+Sample to copy the shape from: `src/code/model/data/app-model.json` and `src/content/code/<depth>/` (ShopFast, a small Next.js shop with deliberate flaws; its source is in `test/fixtures/shopfast-demo/`).
 
 ## 1. Read the repo
 
@@ -36,12 +36,14 @@ The Errors and Improve maps are drawn automatically from this file (`src/code/mo
 
 ## 3. Write the lessons
 
-Folders: `src/content/code/learn/`, `errors/`, `improve/`, each with its own `chapters.ts`. Lesson ids must be unique across all three. Copy `src/content/code/errors/n-plus-one.ts`: it is the reference.
+Folders: `src/content/code/<depth>/learn/`, `errors/`, `improve/` (`<depth>` is `overview` or `technical`), each with its own `chapters.ts`. Lesson ids must be unique across all three. Reference lessons: `overview/learn/your-app.ts` and `technical/errors/n-plus-one.ts`. The app model, the maps, the findings and the Fix prompts are the same at both depths; only the lessons change.
 - **Learn**: start with the whole app (the hub layout: the server as the big box in the middle), then one lesson per important path (a page load, sign-in, checkout, the data layer). Name the files in the text. Order them as a ladder: Beginner first.
-- **Errors**: one lesson per error or warning. Set `findingId` on the lesson (and on steps about it) so the finding card, with its Fix prompt, shows beside the lesson. Walk through what happens, where the line is, a concrete case (the load, the attacker, the outage), the fix, what the fix costs, and what experienced engineers know about it.
-- **Improve**: one lesson per missing production piece (draw it with `status: "missing"`, then turn it `ok` in the step that explains the fix). Teach how the piece works, not just that it's missing.
+- **Errors**: one lesson per error or warning. Set `findingId` on the lesson (and on steps about it) so the finding card, with its Fix prompt, shows beside the lesson. Overview: what happens, where it is, why it matters, the fix. Technical: also a concrete case (the load, the attacker, the outage), what the fix costs, and what experienced engineers know about it.
+- **Improve**: one lesson per missing production piece (draw it with `status: "missing"`, then turn it `ok` in the step that explains the fix). Show what the piece does for the app; at technical depth, teach how it works and what it costs.
 
-Every lesson follows the arc in [../content/AUTHORING.md](../content/AUTHORING.md) (problem, mechanism, case, trade-off, insight, recap). That's what turns a tour into something an engineer learns from:
+**Overview depth:** tell each part as a short story a non-engineer can retell (one request, one click, one secret), in everyday words, and name the file only where it helps. No Under the hood.
+
+**Technical depth:** every lesson follows the arc in [../content/AUTHORING.md](../content/AUTHORING.md) (problem, mechanism, case, trade-off, insight, recap). That's what turns a tour into something an engineer learns from:
 - **Use the real names**: N+1 query, cache-aside, TTL, row level security, idempotency key, webhook. Define each in the same sentence.
 - **Show the working** behind each number, from `app-model.json` and the formula in `simulate.ts`.
 - **Under the hood** (`step.deeper`): put the exact lines from the repo (labelled `Before · path:line`, checked by `npm test`) and the suggested change (`After (suggested)`) here, so the main text stays readable.
