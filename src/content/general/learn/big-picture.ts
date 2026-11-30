@@ -1,10 +1,11 @@
 import type { Lesson } from "../../../types";
 
 /**
- * Example lesson 1 (the reference lesson: copy its structure and tone).
- * A fictional online bookstore, one piece per step: the reader, the website,
- * the app, the database, the payment partner, one order end to end, then why
- * the website and the app are kept apart.
+ * Example lesson 1 (the reference lesson for the general profile: copy its structure and tone).
+ * A fictional online bookstore. One order end to end: the public website, the app behind a
+ * sign-in, the private database, the card partner, then a payment call that times out, the fix
+ * (idempotency key + webhook), what the split costs, and why the website and app are kept apart.
+ * Facts: content/FACTS.md (System, Partners) and its Concepts section.
  * Layout (grid units): reader on the left, the website at the back, the app
  * in the middle, the database and the payment partner on the right.
  */
@@ -12,13 +13,14 @@ export const lesson: Lesson = {
   id: "big-picture",
   chapter: "foundations",
   title: "The Big Picture",
-  summary: "Meet the pieces of a small online bookstore, one at a time, and why the public website and the app are kept apart.",
-  minutes: 4,
-  level: "Overview",
+  summary: "Follow one book order through a small online shop: the pieces, why they are split, and what happens when a payment call times out.",
+  minutes: 6,
+  level: "Beginner",
   learn: [
     "The two front doors: the website and the app",
-    "Where orders and accounts are kept",
-    "Why only the server talks to the payment partner",
+    "Why only the server touches the database and the card partner",
+    "How one order flows, end to end",
+    "What happens when a payment call times out, and the fix",
     "Why the website and the app are kept apart",
   ],
   metrics: [
@@ -47,19 +49,19 @@ export const lesson: Lesson = {
       title: "A reader wants to buy a book",
       tag: "problem",
       body: [
-        "A reader finds a book they like and wants to order it. They expect to see the price, pay safely and get a receipt.",
-        "This tour follows that one job. Each step adds one piece of the system that makes it work.",
+        "A reader finds a book and wants to order it. Four jobs have to happen: show the book, take the order, keep a record of it, and charge the card.",
+        "This lesson follows that one order. Each step adds the piece that does one job, and explains why it sits where it does.",
       ],
-      callout: { kind: "key", title: "Key idea", text: "Every piece you'll meet exists to do one part of that job: show the book, take the order, keep it, charge for it." },
+      callout: { kind: "key", title: "Key idea", text: "The pieces are split by risk, not by convenience. Where each job runs decides how far one mistake can spread." },
       add: ["you"],
     },
     {
       short: "Website",
-      title: "Front door 1: the website",
+      title: "Front door 1: the public website",
       tag: "how it works",
       body: [
-        "Most readers first meet the shop on its **website**: the books, the prices, the opening offer.",
-        "It is a set of public pages. Anyone can read them without signing in.",
+        "Most readers meet the shop on its **website**: a set of public pages that anyone can read without signing in.",
+        "The browser talks to it over **HTTP**. It sends a **request** (\"give me this page\") and the server sends back a **response**. Each request stands on its own.",
       ],
       changes: ["Website added: public pages, no sign-in"],
       add: ["site", "you-site"],
@@ -69,15 +71,22 @@ export const lesson: Lesson = {
         { edge: "you-site", dir: "back", kind: "response", count: 2, speed: 1.8 },
       ],
       metrics: { site: "public" },
+      deeper: {
+        text: [
+          "HTTP is **stateless**: the server keeps no link between one request and the next. So once a reader signs in, the browser has to prove who it is on every request, usually with a **cookie** it sends back each time.",
+        ],
+        code: [{ label: "Example request and response", code: "GET /books/42 HTTP/1.1\nHost: www.example.com\n\nHTTP/1.1 200 OK\nContent-Type: text/html\n\n<html>...the book page...</html>" }],
+      },
     },
     {
       short: "App",
-      title: "Front door 2: the app",
-      tag: "how it works",
+      title: "Front door 2: the app, behind a sign-in",
+      tag: "security",
       body: [
-        "**Sign in** on the website takes the reader to the **app**, on its own address. This is where accounts, carts and orders live.",
-        "Everything in the app sits behind a sign-in.",
+        "Ordering happens in the **app**, a separate service on its own address. This is where readers sign in, and where accounts and orders are handled.",
+        "Because every HTTP request stands alone, signing in once is not enough. The app checks who is asking on **every** request that touches private data.",
       ],
+      callout: { kind: "good", title: "Good to know", text: "Separate address, separate service: the website can be redesigned, or even go down, without touching sign-ins or orders." },
       changes: ["App added on its own address, behind a sign-in"],
       add: ["app-zone", "app", "site-app"],
       focus: ["site", "app", "app-zone", "site-app"],
@@ -87,30 +96,30 @@ export const lesson: Lesson = {
     },
     {
       short: "Data",
-      title: "Where orders and accounts live",
+      title: "Only the server talks to the database",
       tag: "security",
       body: [
-        "Accounts, addresses and every past order are kept in a private **database**.",
-        "Only the app's server connects to it. The website never does.",
+        "Accounts and orders live in a private **database**. Only the app's server connects to it. The website and the reader's browser never do.",
+        "The reason: anything sent to a browser is in the reader's hands. They can read it and change it, so a database password there would be a password given to everyone.",
       ],
+      callout: { kind: "watch", title: "Watch out", text: "Checks in the browser are a convenience, not protection. Anyone can skip them and send the server whatever they like, so the server checks again." },
       add: ["db", "app-db"],
       focus: ["app", "db", "app-db"],
       flows: [
         { edge: "app-db", kind: "request", count: 2, speed: 1.6 },
         { edge: "app-db", dir: "back", kind: "response", count: 2, speed: 1.6 },
       ],
-      metrics: { data: "private" },
-      ticks: [1],
+      metrics: { data: "server only" },
     },
     {
       short: "Payments",
-      title: "A partner handles the cards",
+      title: "A partner charges the cards",
       tag: "partner",
       body: [
-        "The shop never stores card numbers. A specialist **payment partner** takes the card, charges it and tells the app whether it worked.",
-        "Only the app's server calls the partner, using a secret key the website never sees.",
+        "The shop never stores card numbers. A **payment partner** takes the card, charges it, and tells the app whether it worked.",
+        "Only the app's server calls the partner, with a **secret key** kept on the server. Anyone holding that key could make requests as the shop, so the browser never sees it.",
       ],
-      callout: { kind: "good", title: "Good to know", text: "Handing cards to a partner keeps the most sensitive data out of the shop's own database entirely." },
+      callout: { kind: "good", title: "Good to know", text: "Leaving card numbers to the partner removes the most sensitive data from the shop's database entirely. What isn't stored can't leak." },
       add: ["pay", "app-pay"],
       focus: ["app", "pay", "app-pay"],
       flows: [
@@ -118,52 +127,114 @@ export const lesson: Lesson = {
         { edge: "app-pay", dir: "back", kind: "response", count: 1, speed: 2 },
       ],
       metrics: { pay: "server only" },
-      ticks: [2],
+      ticks: [1],
     },
     {
       short: "One order",
       title: "One order, end to end",
       tag: "how it works",
       body: [
-        "The reader signs in, the app checks the price, asks the partner to charge the card, then saves the order.",
-        "Each piece does one part. None of them needs to know how the others work inside.",
+        "The reader presses Pay. The app looks up the price itself instead of trusting the one the browser sent, asks the partner to charge the card, then saves the order.",
+        "The partner's final word arrives as a **webhook**: a message the partner sends to the app's server when something happens, such as a payment succeeding.",
       ],
       focus: ["site", "app", "db", "pay", "site-app", "app-db", "app-pay"],
       flows: [
         { edge: "site-app", kind: "secure", count: 1 },
-        { edge: "app-pay", kind: "request", count: 1, speed: 2.4 },
         { edge: "app-db", kind: "request", count: 1, speed: 2 },
+        { edge: "app-pay", kind: "request", count: 1, speed: 2.4 },
+        { edge: "app-pay", dir: "back", kind: "event", count: 1, speed: 2.4 },
       ],
-      badges: { app: "checks price", db: "order saved" },
+      badges: { app: "checks price", pay: "webhook" },
+      ticks: [2],
+      deeper: {
+        text: [
+          "Each line is a separate network call, and each can be slow or fail. Steps 3 and 4 are the delicate ones: the money moves at the partner, but the shop's record only changes when the app hears back.",
+        ],
+        code: [{ label: "Example sequence (illustrative)", code: "1. Browser -> App:      \"order book 42\"\n2. App     -> Database: look up the price of book 42\n3. App     -> Partner:  charge the card\n4. Partner -> App:      webhook \"payment succeeded\"\n5. App     -> Database: save the order as paid" }],
+      },
     },
     {
-      short: "Why apart",
-      title: "Why keep the website and app apart?",
-      tag: "security",
+      short: "Timeout",
+      title: "Case: the payment call times out",
+      tag: "case",
       body: [
-        "The website changes often: new books, new offers, new photos. Orders and payments must not change by accident.",
-        "Two separate services mean a website change can't touch sign-ins or payments.",
+        "The app asks the partner to charge the card. The partner charges it, but the reply is lost on the way back and the call **times out**. The app can't tell whether the money moved.",
+        "If the app simply tries again, or the reader presses Pay a second time, the same card can be charged **twice**.",
       ],
-      callout: { kind: "key", title: "Key idea", text: "Two front doors, one back office. The website is the shop window; the app is the counter with the locked till." },
-      focus: ["site", "app", "app-zone"],
-      badges: { site: "changes often", app: "guarded" },
+      callout: { kind: "watch", title: "Watch out", text: "A timeout means no reply arrived in time, not that the call failed. The charge may never have arrived, may have failed, or may have worked." },
+      focus: ["app", "pay", "app-pay"],
+      flows: [{ edge: "app-pay", kind: "request", count: 2, speed: 1.8 }],
+      badges: { pay: "no reply", app: "paid or not?" },
+      status: { app: "warning", pay: "warning" },
+      metrics: { pay: "unknown" },
       ticks: [3],
     },
     {
-      short: "Recap",
-      title: "The whole picture",
-      tag: "overview",
+      short: "Fix",
+      title: "Fix: an idempotency key, then the webhook",
+      tag: "solution",
       body: [
-        "A reader browses the **website** and signs in to the **app**. The app keeps orders in a private **database** and asks a **payment partner** to charge cards.",
-        "The next lesson opens the app and shows what is inside it.",
+        "The app sends each charge with an **idempotency key**: a unique name for this one payment, such as the order number. If the same key arrives twice, the partner returns the first result instead of charging again.",
+        "So a retry is safe, and the **webhook** confirms the outcome even when the original reply was lost.",
       ],
+      changes: ["Every charge carries an idempotency key", "The webhook confirms the final result"],
+      focus: ["app", "pay", "app-pay"],
+      flows: [
+        { edge: "app-pay", kind: "secure", count: 1 },
+        { edge: "app-pay", dir: "back", kind: "event", count: 1, speed: 2.4 },
+      ],
+      badges: { pay: "same key, once" },
+      status: { app: "ok", pay: "ok" },
+      metrics: { pay: "charged once" },
+      ticks: [3],
+      deeper: {
+        text: [
+          "The key is created once per order and reused on every retry of that charge. Retries are limited and spaced out with **backoff and jitter** (waiting longer each time, plus a little randomness), so a struggling partner isn't hit by every retry at once.",
+        ],
+        code: [{ label: "Example request (illustrative)", code: "POST /charges\nAuthorization: Bearer <secret key, server only>\nIdempotency-Key: order-1042\n\namount=1200&currency=usd" }],
+      },
+    },
+    {
+      short: "The price",
+      title: "The price: more pieces, more ways to fail",
+      tag: "trade-off",
+      body: [
+        "A website, an app, a database and a partner are four things to run, update and watch. Every line between them is a network call that can be slow or fail, as the timeout showed.",
+        "The partner is also a **dependency**: if it is down, nobody can pay, however healthy the app is. And keys and webhooks are extra code the shop has to get right.",
+      ],
+      focus: ["site", "app", "db", "pay", "site-app", "app-db", "app-pay"],
+      badges: { "site-app": "can fail", "app-db": "can fail", "app-pay": "can fail", pay: "dependency" },
+    },
+    {
+      short: "Why apart",
+      title: "Why the website and the app are kept apart",
+      tag: "insight",
+      body: [
+        "A shop window changes often; orders and payments must not change by accident. As separate services, a website update or bug can't reach sign-ins, orders or the partner's key.",
+        "The rule of thumb: separate what changes often from what must not break, and keep secrets in as few places as possible. The website holds none. The database holds no card numbers.",
+      ],
+      callout: { kind: "watch", title: "A common shortcut", text: "Putting a key or a price rule in browser code \"just for now\" undoes all of this. Whatever the browser holds, every reader holds." },
+      focus: ["site", "app", "app-zone", "db"],
+      badges: { site: "no secrets", app: "guarded", db: "no card data" },
+      ticks: [4],
+    },
+    {
+      short: "Recap",
+      title: "Recap: the whole picture",
+      tag: "recap",
+      body: [
+        "A reader browses the public **website** and orders in the **app**, which checks every request. Only the app's server reaches the private **database** and the **payment partner**, so secrets stay in one place.",
+        "Network calls can fail, so each charge carries an **idempotency key** and a **webhook** confirms the result. The split costs more pieces; it buys a smaller reach for every mistake.",
+      ],
+      callout: { kind: "key", title: "Key idea", text: "Two front doors, one back office. The website is the shop window; the app is the counter with the locked till." },
+      focus: [],
       flows: [
         { edge: "you-site", kind: "request", count: 1 },
         { edge: "site-app", kind: "secure", count: 1 },
         { edge: "app-db", kind: "request", count: 1, speed: 1.6 },
         { edge: "app-pay", kind: "request", count: 1 },
       ],
-      ticks: [0, 1, 2, 3],
+      ticks: [0, 1, 2, 3, 4],
     },
   ],
 };
