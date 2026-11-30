@@ -1,4 +1,4 @@
-import type { Chapter } from "../types";
+import type { Chapter } from "../../../types";
 
 /** The tour, in order. Lesson ids match files in ./lessons. */
 export const chapters: Chapter[] = [

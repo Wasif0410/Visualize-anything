@@ -1,28 +1,52 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Chapter, Lesson, Tone } from "../types";
+import type { Chapter, IconName, Lesson, Tone } from "../types";
 import { Icon } from "../scene/icons";
 import { site } from "../site.config";
 
-export function TopBar({ onMenu, onSearch, theme, onTheme }: {
+export interface ModeTab { id: string; label: string; icon: IconName; href: string; active: boolean; count?: number; countTone?: "error" | "warning" | "improvement" }
+
+export function TopBar({ onMenu, onSearch, theme, onTheme, tabs, repo, sample }: {
   onMenu: () => void;
   onSearch: () => void;
   theme: "light" | "dark";
   onTheme: () => void;
+  tabs: ModeTab[];
+  /** The analysed repo, shown next to the tabs. */
+  repo?: { name: string; url: string };
+  /** True when the data is the bundled sample, not a real analysis. */
+  sample?: boolean;
 }) {
   return (
     <header className="topbar">
-      <button className="icon-btn menu-btn" onClick={onMenu} aria-label="Open the course">
+      <button className="icon-btn menu-btn" onClick={onMenu} aria-label="Open the lesson list">
         <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       </button>
-      <a className="brand" href="#/" aria-label={`${site.title}, start`}>
+      <a className="brand" href="#/" aria-label={`${site.title}, home`}>
         <span className="brand__mark" aria-hidden="true">
           <svg width="15" height="15" viewBox="0 0 32 32"><path d="M8 24 16 8l8 16" stroke="#d4f25a" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" /><path d="M11.5 18h9" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
         </span>
         <span className="brand__name">{site.name} <em>{site.accent}</em></span>
       </a>
-      <nav className="tabs" aria-label="Sections">
-        <a className="tab tab--active" href="#/" aria-current="page"><Icon name="doc" size={15} />Learn</a>
+      <nav className="tabs" aria-label="Modes">
+        {tabs.map((t) => (
+          <a
+            key={t.id}
+            className={`tab${t.active ? " tab--active" : ""}`}
+            href={t.href}
+            aria-current={t.active ? "page" : undefined}
+            aria-label={t.count ? `${t.label}, ${t.count} open` : t.label}
+          >
+            <Icon name={t.icon} size={15} /><span className="tab__label">{t.label}</span>
+            {t.count !== undefined && t.count > 0 && <span className={`tab__count tab__count--${t.countTone ?? "improvement"}`} aria-hidden="true">{t.count}</span>}
+          </a>
+        ))}
       </nav>
+      {repo && (
+        <a className="repo-pill" href={repo.url} target="_blank" rel="noreferrer" title="Open the repository on GitHub">
+          <Icon name="branch" size={13} /><span>{repo.name}</span><span className="sr-only"> (opens GitHub in a new tab)</span>
+          {sample && <small>sample data</small>}
+        </a>
+      )}
       <div className="topbar__spacer" />
       <button className="search-btn" onClick={onSearch} aria-label="Search lessons">
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
@@ -68,8 +92,14 @@ function FileGlyph() {
 }
 
 /** The course as a file tree: chapters are folders, lessons are files. Always visible on wide screens. */
-export function CourseTree({ chapters, lessons, currentId, progress, open, onClose }: {
+export function CourseTree({ chapters, lessons, currentId, progress, open, onClose, title = "Course", hrefFor = (id) => `#/${id}/1`, home }: {
   chapters: Chapter[];
+  /** Heading above the tree. */
+  title?: string;
+  /** Link for a lesson. */
+  hrefFor?: (lessonId: string) => string;
+  /** An overview page listed above the chapters (e.g. the Errors health check). */
+  home?: { label: string; href: string; active: boolean };
   lessons: Map<string, Lesson>;
   currentId: string;
   progress: Record<string, number>;
@@ -102,13 +132,19 @@ export function CourseTree({ chapters, lessons, currentId, progress, open, onClo
       <aside className={`course${open ? "" : " course--closed"}`} aria-label="Course">
         <div className="course__head">
           <svg width="18" height="15" viewBox="0 0 20 16" aria-hidden="true"><path d="M1.5 3.2A1.7 1.7 0 0 1 3.2 1.5h4.2l1.8 2h7.6a1.7 1.7 0 0 1 1.7 1.7v7.6a1.7 1.7 0 0 1-1.7 1.7H3.2a1.7 1.7 0 0 1-1.7-1.7z" fill="var(--ink)" /></svg>
-          <h2>Course</h2>
+          <h2>{title}</h2>
           <span className="course__count">{total} lessons</span>
           <button className="icon-btn course__close" onClick={onClose} aria-label="Close the course">
             <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           </button>
         </div>
         <div className="course__tree">
+          {home && (
+            <a className={`lesson-row course__home${home.active ? " lesson-row--current" : ""}`} href={home.href} onClick={onClose} aria-current={home.active ? "page" : undefined}>
+              <Icon name="map" size={13} /><span>{home.label}</span>
+            </a>
+          )}
+          {chapters.length === 0 && !home && <p className="course__empty">No lessons yet.</p>}
           {chapters.map((c) => {
             const isOpen = expanded.has(c.id);
             return (
@@ -130,7 +166,7 @@ export function CourseTree({ chapters, lessons, currentId, progress, open, onClo
                       if (!l) return null;
                       const current = id === currentId;
                       return (
-                        <a key={id} className={`lesson-row${current ? " lesson-row--current" : ""}`} href={`#/${id}/1`} onClick={onClose} aria-current={current ? "page" : undefined}>
+                        <a key={id} className={`lesson-row${current ? " lesson-row--current" : ""}`} href={hrefFor(id)} onClick={onClose} aria-current={current ? "page" : undefined}>
                           <FileGlyph />
                           <span>{l.title}</span>
                           {done(id) && !current && <span className="lesson-row__done"><Icon name="check" size={12} strokeWidth={2.6} /></span>}

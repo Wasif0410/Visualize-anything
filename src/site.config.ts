@@ -1,8 +1,18 @@
 /**
- * Branding for your tour. Change these and the top bar, browser tab and
- * search box follow. (Also update <title> and the description in index.html.)
+ * Which kind of tour this is, and its branding. The top bar, browser tab and
+ * search box follow these. (Also update <title> and the description in index.html.)
  */
+
+/**
+ * - "general": a story tour of anything (a process, a product, a business). Learn lessons only.
+ * - "code": a tour of a codebase. Learn, plus Errors (a health check with file:line) and
+ *   Improve (a load lab and what a production app still needs), drawn from src/code/model/data/app-model.json.
+ */
+export type Profile = "general" | "code";
+
 export const site = {
+  /** Set VITE_PROFILE in .env ("general" or "code"); `npm run dev:code` previews the code profile. */
+  profile: __PROFILE__ as Profile,
   /** Brand in the top bar: name, then an emphasised word. */
   name: "Visualize",
   accent: "anything",
@@ -13,5 +23,5 @@ export const site = {
   /** One letter in the credit badge. */
   creditMark: "V",
   /** Placeholder in the Ctrl K search box. */
-  searchHint: "Search: login, database, email…",
+  searchHint: "Search lessons…",
 };

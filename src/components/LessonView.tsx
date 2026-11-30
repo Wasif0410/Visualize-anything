@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Chapter, Lesson, Step, StepTag } from "../types";
 import { Scene } from "../svg/Scene";
 import { Icon } from "../scene/icons";
@@ -14,6 +14,8 @@ interface Props {
   hasNext: boolean;
   onNextLesson: () => void;
   reducedMotion: boolean;
+  /** Extra panel under "You'll learn" (e.g. the finding and its fix). */
+  aside?: ReactNode;
 }
 
 const TAG_CLASS: Record<StepTag, string> = {
@@ -26,7 +28,7 @@ const TAG_LABEL: Record<StepTag, string> = {
 };
 const LEGEND = { request: "request", response: "response", secure: "secure", event: "event" } as const;
 
-export function LessonView({ lesson, chapter, lessonIndexInChapter, step, onStep, hasNext, onNextLesson, reducedMotion }: Props) {
+export function LessonView({ lesson, chapter, lessonIndexInChapter, step, onStep, hasNext, onNextLesson, reducedMotion, aside }: Props) {
   const [playing, setPlaying] = useState(true);
   const [replay, setReplay] = useState(0);
   const view = useMemo(() => viewAt(lesson, step), [lesson, step]);
@@ -151,6 +153,7 @@ export function LessonView({ lesson, chapter, lessonIndexInChapter, step, onStep
             ))}
           </ul>
         </section>
+        {aside}
       </aside>
     </div>
   );

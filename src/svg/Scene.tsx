@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import type { Flow, IconName, Lesson, SceneNode, Tone } from "../types";
+import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent } from "react";
+import type { Flow, IconName, Lesson, NodeStatus, SceneNode, Tone } from "../types";
 import { SceneIcon } from "../scene/icons";
 import { faceLabelled, footprint, modelFor, SIZE } from "../lib/modelKind";
 import { ZONE_PAD } from "../lib/arrange";
@@ -20,6 +20,8 @@ export interface SceneState {
   focus: Set<string>;
   flows: Flow[];
   badges: Record<string, string>;
+  /** Node id → status. Absent = drawn normally. */
+  status?: Record<string, NodeStatus>;
 }
 
 interface Props {
@@ -29,6 +31,10 @@ interface Props {
   playing: boolean;
   runKey: string;
   reducedMotion: boolean;
+  /** Makes nodes clickable (and focusable). */
+  onNodeClick?: (id: string) => void;
+  /** Node to mark as selected (a ring, without dimming the rest). */
+  selected?: string;
 }
 
 type Vis = "hidden" | "dim" | "on";
@@ -41,7 +47,7 @@ const PILL_H = 22;
 
 const DOT: Record<NonNullable<Flow["kind"]>, string> = { request: "request", response: "response", secure: "secure", event: "event" };
 
-export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion }: Props) {
+export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion, onNodeClick, selected }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const fade = useRef<SVGRadialGradientElement>(null);
@@ -240,7 +246,7 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion }: 
 
   return (
     <div className="scene-wrap" ref={wrap}>
-      <svg ref={svg} className="scene-svg" role="img" aria-label={`Diagram: ${lesson.title}`} preserveAspectRatio="xMidYMid meet">
+      <svg ref={svg} className="scene-svg" role={onNodeClick ? "group" : "img"} aria-label={`Diagram: ${lesson.title}`} preserveAspectRatio="xMidYMid meet">
         <Defs />
         <defs>
           <radialGradient id="grid-fade" ref={fade} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="600">
@@ -257,7 +263,13 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion }: 
 
         {zones.map((z) => <Zone key={z.id} n={z} vis={visOf(z.id)} />)}
 
+        {solids.map((n) => {
+          const st = state.status?.[n.id];
+          return st && st !== "missing" ? <StatusPlate key={`s-${n.id}`} n={n} status={st} vis={visOf(n.id)} /> : null;
+        })}
+
         {dimming && solids.filter((n) => state.focus.has(n.id)).map((n) => <Halo key={`h-${n.id}`} n={n} />)}
+        {selected && !dimming && solids.filter((n) => n.id === selected).map((n) => <Halo key={`sel-${n.id}`} n={n} />)}
 
         {edges.map((e) => (
           <g key={freshKey(e.id)} className={`slink${fresh.has(e.id) ? " slink--new" : ""}`} data-state={visOf(e.id)} data-edge={e.id}>
@@ -278,7 +290,20 @@ export function Scene({ lesson, state, fresh, playing, runKey, reducedMotion }: 
         {solids.map((n) => {
           const o = P(n.x, n.y);
           return (
-            <g key={freshKey(n.id)} className={`snode${fresh.has(n.id) ? " snode--new" : ""}`} data-state={visOf(n.id)}>
+            <g
+              key={freshKey(n.id)}
+              className={`snode${fresh.has(n.id) ? " snode--new" : ""}${onNodeClick ? " snode--clickable" : ""}`}
+              data-state={visOf(n.id)}
+              data-status={state.status?.[n.id]}
+              data-node={n.id}
+              {...(onNodeClick && visOf(n.id) !== "hidden" ? {
+                role: "button",
+                tabIndex: 0,
+                "aria-label": `${n.label}${state.status?.[n.id] ? ` (${STATUS_LABEL[state.status[n.id]]})` : ""}`,
+                onClick: () => onNodeClick(n.id),
+                onKeyDown: (e: KeyboardEvent<SVGGElement>) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNodeClick(n.id); } },
+              } : {})}
+            >
               <g className="snode__drop">
                 <g transform={`translate(${r2(o.x)} ${r2(o.y)})${n.size && n.size !== 1 ? ` scale(${n.size})` : ""}`}>
                   <ScaledModel n={n} />
@@ -349,6 +374,27 @@ function Zone({ n, vis }: { n: SceneNode; vis: Vis }) {
       <g transform={topPlane(at)}>
         <text className="szone__label" x={0} y={0} fill={tone.ink}>{n.label.toUpperCase()}</text>
       </g>
+    </g>
+  );
+}
+
+const STATUS_LABEL: Record<NodeStatus, string> = { ok: "healthy", warning: "warning", critical: "critical", missing: "missing" };
+const STATUS_COLOR: Record<Exclude<NodeStatus, "missing">, { fill: string; ring: string }> = {
+  ok: { fill: "#e3f3dc", ring: "#3fa456" },
+  warning: { fill: "#fdebc8", ring: "#d9892b" },
+  critical: { fill: "#fbd9dd", ring: "#d04e6a" },
+};
+
+/** A coloured plate under a node showing its health: green ok, amber warning, red (pulsing) critical. */
+function StatusPlate({ n, status, vis }: { n: SceneNode; status: Exclude<NodeStatus, "missing">; vis: Vis }) {
+  const s = SIZE[modelFor(n)], k = n.size ?? 1;
+  const hw = (s.w * k) / 2 + 0.42, hd = (s.d * k) / 2 + 0.42;
+  const d = rounded([P(n.x - hw, n.y - hd), P(n.x + hw, n.y - hd), P(n.x + hw, n.y + hd), P(n.x - hw, n.y + hd)], 16);
+  const c = STATUS_COLOR[status];
+  return (
+    <g className={`sstatus sstatus--${status}`} data-state={vis}>
+      <path d={d} fill={c.fill} opacity={0.95} />
+      <path d={d} fill="none" stroke={c.ring} strokeWidth={2.2} strokeLinejoin="round" className="sstatus__ring" />
     </g>
   );
 }

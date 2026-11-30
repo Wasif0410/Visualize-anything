@@ -1,4 +1,4 @@
-import type { Lesson } from "../../types";
+import type { Lesson } from "../../../types";
 
 /**
  * Example lesson 2. Opens the app from lesson 1, one piece per step: the
