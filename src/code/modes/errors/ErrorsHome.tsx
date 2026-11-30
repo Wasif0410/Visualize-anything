@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { NodeStatus } from "../../../types";
 import type { AppNode, Finding } from "../../model/types";
 import { useCode } from "../../store";
-import { errorStatus, findingsOf, isResolved, openCounts } from "../../model/derive";
+import { countFindings, errorStatus, findingsOf } from "../../model/derive";
 import { allIds, appScene } from "../../model/toScene";
 import { content } from "../../../content";
 import { FindingCard } from "../../components/FindingCard";
@@ -25,41 +25,40 @@ const LESSON_FOR_FINDING = new Map(
 const LEGEND: { status: NodeStatus; label: string }[] = [
   { status: "critical", label: "Error" },
   { status: "warning", label: "Warning" },
-  { status: "ok", label: "Fixed / OK" },
   { status: "missing", label: "Missing" },
 ];
 
 /**
- * Errors overview ("Health check"): the whole app as a map, coloured by its open errors
- * and warnings, beside the list of findings with their fixes. Click a part of the map (or
+ * Errors overview ("Health check"): the whole app as a map, coloured by its errors
+ * and warnings, beside the list of findings with their fix prompts. Click a part of the map (or
  * a filter chip) to see only its findings; "Show all" clears it.
  */
 export function ErrorsHome() {
-  const { model, fixStatus } = useCode();
+  const { model } = useCode();
   const reducedMotion = useReducedMotion();
   const [selectedId, setSelectedId] = useState<string>();
   const [playing, setPlaying] = useState(true);
   const listRef = useRef<HTMLDivElement>(null);
 
   const scene = useMemo(() => appScene(model), [model]);
-  const findings = useMemo(() => findingsOf(model, ["error", "warning"], fixStatus), [model, fixStatus]);
-  const counts = openCounts(model, fixStatus);
+  const findings = useMemo(() => findingsOf(model, ["error", "warning"]), [model]);
+  const counts = countFindings(model);
   const allClear = counts.errors + counts.warnings === 0;
 
   const state = useMemo<SceneState>(() => ({
     visible: allIds(scene),
     focus: NO_FOCUS,
     flows: ambientFlows(model),
-    badges: issueBadges(findings, fixStatus),
-    status: errorStatus(model, fixStatus),
-  }), [scene, model, findings, fixStatus]);
+    badges: issueBadges(findings),
+    status: errorStatus(model),
+  }), [scene, model, findings]);
 
   const nodeById = useMemo(() => new Map(model.nodes.map((n) => [n.id, n])), [model]);
   // A selection only counts while that part is still on the map.
   const selected = selectedId && nodeById.has(selectedId) ? nodeById.get(selectedId) : undefined;
   const shown = selected ? findings.filter((f) => f.nodeId === selected.id) : findings;
 
-  // Parts of the app that have findings, in the order their first finding appears (open first).
+  // Parts of the app that have findings, in the order their first finding appears (worst first).
   const filters = useMemo(() => {
     const out: { node: AppNode; open: number }[] = [];
     for (const f of findings) {
@@ -67,10 +66,10 @@ export function ErrorsHome() {
       if (!node) continue;
       let entry = out.find((e) => e.node.id === node.id);
       if (!entry) { entry = { node, open: 0 }; out.push(entry); }
-      if (!isResolved(f, fixStatus)) entry.open += 1;
+      entry.open += 1;
     }
     return out;
-  }, [findings, nodeById, fixStatus]);
+  }, [findings, nodeById]);
 
   const select = useCallback((id: string | undefined) => {
     setSelectedId((cur) => (id === undefined || cur === id ? undefined : id));
@@ -95,7 +94,7 @@ export function ErrorsHome() {
   }, [selectedId]);
 
   const repo = model.repo.name;
-  const summary = allClear ? `No open errors or warnings in ${repo}` : `${countsLine(counts.errors, counts.warnings)} in ${repo}`;
+  const summary = allClear ? `No errors or warnings in ${repo}` : `${countsLine(counts.errors, counts.warnings)} in ${repo}`;
 
   return (
     <div className="health">
@@ -171,11 +170,11 @@ export function ErrorsHome() {
           <p className="health-panel__status" role="status">
             {selected
               ? `${selected.label}: ${shown.length ? plural(shown.length, "finding") : "no errors or warnings"}`
-              : allClear ? "Everything is fixed." : `${plural(counts.errors + counts.warnings, "open finding")}, worst first.`}
+              : allClear ? "No errors or warnings found." : `${plural(counts.errors + counts.warnings, "finding")}, worst first.`}
           </p>
         </section>
 
-        {allClear && !selected && <AllClear repo={repo} fixed={findings.length} />}
+        {allClear && !selected && <AllClear repo={repo} />}
 
         {selected && <NodeNote node={selected} />}
 
@@ -202,14 +201,14 @@ function IssueCard({ finding, expanded, onSelect }: { finding: Finding; expanded
   );
 }
 
-function AllClear({ repo, fixed }: { repo: string; fixed: number }) {
+function AllClear({ repo }: { repo: string }) {
   return (
     <section className="health-clear" aria-labelledby="all-clear-title">
       <span className="health-clear__icon" aria-hidden="true"><Icon name="check" size={18} strokeWidth={3} /></span>
       <div>
         <h3 id="all-clear-title">All clear</h3>
         <p>
-          {fixed ? `${plural(fixed, "issue")} found in ${repo}, all fixed.` : `No errors or warnings found in ${repo}.`}{" "}
+          No errors or warnings found in {repo}.{" "}
           Next, see what to add in <a href={hrefFor("improve")}>Improve</a>.
         </p>
       </div>

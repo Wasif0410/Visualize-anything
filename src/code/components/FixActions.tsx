@@ -3,11 +3,7 @@ import type { Finding } from "../model/types";
 import { buildFixPrompt } from "../model/fixPrompt";
 import { useCode } from "../store";
 
-/**
- * The two things a user can do with a finding:
- * - Fix prompt: opens a popup with a ready-made prompt to paste into their own AI agent.
- * - Preview: shows the map as it would be with the fix in (a simulation; nothing changes).
- */
+/** Fix prompt: opens a popup with a ready-made prompt the user pastes into their own AI agent. */
 
 export function FixPromptButton({ finding, compact = false }: { finding: Finding; compact?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -21,35 +17,16 @@ export function FixPromptButton({ finding, compact = false }: { finding: Finding
   );
 }
 
-export function PreviewToggle({ fixId, compact = false }: { fixId: string; compact?: boolean }) {
-  const { fixStatus, setPreview, fixById } = useCode();
-  const fix = fixById(fixId);
-  if (!fix) return null;
-  const on = fixStatus[fixId] === "previewing";
-  return (
-    <button
-      type="button"
-      className={`fix-btn${on ? " fix-btn--done" : ""}${compact ? " fix-btn--compact" : ""}`}
-      aria-pressed={on}
-      onClick={() => setPreview(fixId, !on)}
-      title={on ? "Show the app as it is today" : `Show the map with this fix in: ${fix.summary}`}
-    >
-      {on ? "✓ Previewing fix" : "Preview on map"}
-    </button>
-  );
-}
-
 type CopyState = "idle" | "copied" | "failed";
 
 function FixPromptDialog({ finding, onClose }: { finding: Finding; onClose: () => void }) {
-  const { original, fixById } = useCode();
+  const { model, fixById } = useCode();
   const ref = useRef<HTMLDialogElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const copyRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const [copy, setCopy] = useState<CopyState>("idle");
-  // Built from the analysis before any preview, so the prompt describes the code as it really is.
-  const prompt = useMemo(() => buildFixPrompt(original, finding, fixById(finding.fixId)), [original, finding, fixById]);
+  const prompt = useMemo(() => buildFixPrompt(model, finding, fixById(finding.fixId)), [model, finding, fixById]);
 
   // A native modal dialog: the browser traps focus, closes it on Esc, makes the page behind inert,
   // and puts focus back on the button that opened it. No cleanup: calling close() there would fire

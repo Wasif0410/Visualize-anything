@@ -6,7 +6,7 @@ import { findingsOf } from "../../model/derive";
 import { allIds, appScene } from "../../model/toScene";
 import type { AppModel, Fix } from "../../model/types";
 import { FindingCard } from "../../components/FindingCard";
-import { FixPromptButton, PreviewToggle } from "../../components/FixActions";
+import { FixPromptButton } from "../../components/FixActions";
 import { content } from "../../../content";
 import { hrefFor, useReducedMotion } from "../../../lib/hooks";
 import { Icon } from "../../../scene/icons";
@@ -20,8 +20,8 @@ import "./improve.css";
 /**
  * Improve overview: the load lab. The whole app on one map, coloured by a load
  * simulation (src/code/model/simulate.ts). Drag the users slider
- * and watch the bottleneck turn red; preview the cache fix and
- * watch it go green again.
+ * and watch the bottleneck turn red; the before/after card shows what the
+ * cache fix would change.
  */
 
 /** The fix the before/after card compares (batch the query + cache). */
@@ -37,7 +37,7 @@ const LESSON_BY_FINDING = new Map(
 );
 
 export function ImproveHome() {
-  const { model, original, users, setUsers, fixStatus, fixById } = useCode();
+  const { model, users, setUsers, fixById } = useCode();
   const reducedMotion = useReducedMotion();
   const [playing, setPlaying] = useState(true);
 
@@ -53,7 +53,7 @@ export function ImproveHome() {
   }), [model, sim, shown]);
 
   const story = useMemo(() => describeLoad(model, sim), [model, sim]);
-  const findings = useMemo(() => findingsOf(model, ["improvement"], fixStatus), [model, fixStatus]);
+  const findings = useMemo(() => findingsOf(model, ["improvement"]), [model]);
   const cacheFix = fixById(CACHE_FIX);
   const bottleneckLabel = sim.bottleneck ? model.nodes.find((n) => n.id === sim.bottleneck)?.label : undefined;
 
@@ -95,7 +95,7 @@ export function ImproveHome() {
 
       <aside className="lab__side" aria-label="What the numbers mean">
         <LoadExplainer story={story} sim={sim} />
-        {cacheFix && <BeforeAfter original={original} fix={cacheFix} users={users} />}
+        {cacheFix && <BeforeAfter model={model} fix={cacheFix} users={users} />}
         {findings.length > 0 && (
           <section className="lab__findings" aria-labelledby="lab-findings-title">
             <h2 className="lab__h2" id="lab-findings-title">What to add</h2>
@@ -223,14 +223,13 @@ function LoadExplainer({ story, sim }: { story: LoadStory; sim: SimResult }) {
   );
 }
 
-function BeforeAfter({ original, fix, users }: { original: AppModel; fix: Fix; users: number }) {
-  // Compare against the analysis before any fix, so the card reads the same with the preview on or off.
-  const fixed = useMemo(() => applyFixPatch(original, fix), [original, fix]);
-  const before = simulate(original, users).p50Ms;
+function BeforeAfter({ model, fix, users }: { model: AppModel; fix: Fix; users: number }) {
+  const fixed = useMemo(() => applyFixPatch(model, fix), [model, fix]);
+  const before = simulate(model, users).p50Ms;
   const after = simulate(fixed, users).p50Ms;
   const ratio = after > 0 ? before / after : 0;
   const widthOf = (ms: number) => `${Math.max(2, Math.min(100, (ms / Math.max(before, after, 1)) * 100))}%`;
-  const finding = original.findings.find((f) => f.id === fix.findingId);
+  const finding = model.findings.find((f) => f.id === fix.findingId);
 
   return (
     <section className="lab-card" aria-labelledby="lab-fix-title">
@@ -254,7 +253,6 @@ function BeforeAfter({ original, fix, users }: { original: AppModel; fix: Fix; u
       </p>
       <div className="lab-card__actions">
         {finding && <FixPromptButton finding={finding} />}
-        <PreviewToggle fixId={fix.id} />
       </div>
     </section>
   );

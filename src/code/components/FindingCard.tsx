@@ -1,15 +1,14 @@
 import type { Finding } from "../model/types";
 import { useCode } from "../store";
-import { isResolved } from "../model/derive";
 import { formatMs, formatUsers } from "../model/simulate";
-import { FixPromptButton, PreviewToggle } from "./FixActions";
+import { FixPromptButton } from "./FixActions";
 import "./code.css";
 
 const TYPE_LABEL = { error: "Error", warning: "Warning", improvement: "Improvement" } as const;
 
 /**
  * One finding: what's wrong (or missing), where in the code, the numbers, and how to fix it
- * (a prompt for the user's AI agent, plus a preview of the fix on the map when there is one).
+ * (a prompt for the user's AI agent).
  * `compact` drops the lesson text, for lists.
  */
 export function FindingCard({ finding, compact = false, lessonHref, selected = false, onSelect }: {
@@ -20,17 +19,16 @@ export function FindingCard({ finding, compact = false, lessonHref, selected = f
   selected?: boolean;
   onSelect?: () => void;
 }) {
-  const { fixStatus, fixById } = useCode();
-  const resolved = isResolved(finding, fixStatus);
+  const { fixById } = useCode();
   const fix = fixById(finding.fixId);
 
   return (
     <article
-      className={`finding finding--${finding.type}${resolved ? " finding--resolved" : ""}${selected ? " finding--selected" : ""}`}
+      className={`finding finding--${finding.type}${selected ? " finding--selected" : ""}`}
       aria-labelledby={`finding-${finding.id}`}
     >
       <header className="finding__head">
-        <span className={`finding__type finding__type--${resolved ? "resolved" : finding.type}`}>{resolved ? "Fix previewed" : TYPE_LABEL[finding.type]}</span>
+        <span className={`finding__type finding__type--${finding.type}`}>{TYPE_LABEL[finding.type]}</span>
         <span className="finding__sev">{finding.severity} · {finding.category}</span>
       </header>
       <h3 className="finding__title" id={`finding-${finding.id}`}>
@@ -61,7 +59,6 @@ export function FindingCard({ finding, compact = false, lessonHref, selected = f
 
       <footer className="finding__actions">
         <FixPromptButton finding={finding} compact={compact} />
-        {fix && <PreviewToggle fixId={fix.id} compact={compact} />}
         {lessonHref && <a className="finding__lesson" href={lessonHref}>Step-by-step lesson →</a>}
       </footer>
     </article>
