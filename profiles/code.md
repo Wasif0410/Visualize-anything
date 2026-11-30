@@ -7,6 +7,8 @@ For a GitHub repo or a folder of source code. Output: three tabs.
 
 Every finding gets a **Fix prompt**: a popup with a prompt the user pastes into their own AI agent, built automatically by `src/code/model/fixPrompt.ts`. Nothing is ever pushed or opened for the user; the lesson explains the fix, the prompt hands it to their agent.
 
+**Who reads what:** the planner (SKILL.md step 2) uses section 1 and the lesson plan in section 3; the builder (step 3) uses sections 2 to 4.
+
 Sample to copy the shape from: `src/code/model/data/app-model.json` and `src/content/code/<depth>/` (ShopFast, a small Next.js shop with deliberate flaws; its source is in `test/fixtures/shopfast-demo/`).
 
 ## 1. Read the repo
@@ -55,4 +57,4 @@ Text rules and limits: [../content/AUTHORING.md](../content/AUTHORING.md).
 
 `npm run validate` checks that the model's references resolve and that errors and warnings have evidence. `TOUR_REPO_DIR=<path to the repo> npm test` checks every snippet against the real file, line for line. Fix every mismatch; never edit a snippet to "almost" match.
 
-Then go back to SKILL.md step 3 and verify the rest.
+Then go back to SKILL.md step 4 and verify the rest.

@@ -1,0 +1,368 @@
+{
+  "analysisId": "mock-shopfast-1",
+  "repo": {
+    "url": "https://github.com/Wasif0410/shopfast-demo",
+    "name": "shopfast-demo",
+    "branch": "main",
+    "analyzedAt": "2026-11-28T12:00:00-05:00",
+    "sample": true
+  },
+  "overview": "Your app is a small online shop built with Next.js, using Supabase Postgres for products and prices and Stripe for payments. It works well for a handful of visitors, but the product page asks the database once per product, a secret key is in browser code, and there are no automatic tests, cache, staging or monitoring yet.",
+  "nodes": [
+    {
+      "id": "client",
+      "kind": "client",
+      "label": "Browser",
+      "tech": "React",
+      "files": [
+        "app/page.tsx",
+        "app/products/page.tsx"
+      ],
+      "health": "ok",
+      "capacityRps": 1000000,
+      "description": "The pages your customers see: the home page and the product list. They run in the visitor's browser, so anything in this code (including keys) can be read by anyone."
+    },
+    {
+      "id": "server",
+      "kind": "server",
+      "label": "Next.js server",
+      "tech": "Next.js 15",
+      "files": [
+        "app/api/products/route.ts",
+        "app/api/checkout/route.ts"
+      ],
+      "health": "ok",
+      "capacityRps": 2000,
+      "description": "Your Next.js API routes. `/api/products` loads the product list and `/api/checkout` starts a Stripe payment. Every page visit passes through here."
+    },
+    {
+      "id": "db",
+      "kind": "database",
+      "label": "Supabase Postgres",
+      "tech": "Postgres",
+      "files": [
+        "lib/db.ts"
+      ],
+      "health": "ok",
+      "capacityRps": 2000,
+      "description": "Your Supabase Postgres database, holding products and prices. `lib/db.ts` connects to it; the products route queries it once per product."
+    },
+    {
+      "id": "stripe",
+      "kind": "external",
+      "label": "Stripe",
+      "tech": "Stripe API",
+      "files": [
+        "app/api/checkout/route.ts"
+      ],
+      "health": "ok",
+      "capacityRps": 10000,
+      "description": "Stripe handles payments. Your checkout route creates a Stripe checkout session when someone clicks Buy."
+    },
+    {
+      "id": "ghost-cache",
+      "kind": "cache",
+      "label": "Cache",
+      "files": [],
+      "health": "missing",
+      "capacityRps": 20000,
+      "description": "Missing: a cache would keep the product list in fast memory for a short time, so most visits never touch the database.",
+      "conceptId": "cache"
+    },
+    {
+      "id": "ghost-ci",
+      "kind": "ci",
+      "label": "Automatic tests (CI)",
+      "files": [],
+      "health": "missing",
+      "capacityRps": 0,
+      "description": "Missing: automatic tests that run on every change, so a broken change is caught before your users see it.",
+      "conceptId": "ci"
+    },
+    {
+      "id": "ghost-staging",
+      "kind": "staging",
+      "label": "Staging environment",
+      "files": [],
+      "health": "missing",
+      "capacityRps": 0,
+      "description": "Missing: a copy of your app where you try changes safely before they go live.",
+      "conceptId": "staging"
+    },
+    {
+      "id": "ghost-monitoring",
+      "kind": "monitoring",
+      "label": "Error monitoring",
+      "files": [],
+      "health": "missing",
+      "capacityRps": 0,
+      "description": "Missing: error monitoring that tells you when your app breaks for real users, before they tell you.",
+      "conceptId": "monitoring"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-client-server",
+      "from": "client",
+      "to": "server",
+      "label": "GET /api/products",
+      "latencyMs": 40,
+      "callsPerRequest": 1,
+      "mainPath": true
+    },
+    {
+      "id": "e-server-db",
+      "from": "server",
+      "to": "db",
+      "label": "SELECT price per product (in a loop)",
+      "latencyMs": 4,
+      "callsPerRequest": 50,
+      "mainPath": true
+    },
+    {
+      "id": "e-server-stripe",
+      "from": "server",
+      "to": "stripe",
+      "label": "POST /v1/checkout/sessions",
+      "latencyMs": 300,
+      "callsPerRequest": 1,
+      "mainPath": false
+    }
+  ],
+  "findings": [
+    {
+      "id": "f-n-plus-one",
+      "title": "N+1 query on /products",
+      "category": "scale",
+      "severity": "high",
+      "nodeId": "db",
+      "evidence": {
+        "file": "app/api/products/route.ts",
+        "line": 7,
+        "snippet": "  for (const p of products) {\n    p.price = await db.from('prices').select().eq('product_id', p.id)\n  }"
+      },
+      "lesson": {
+        "whatItIs": "An N+1 query is when your code asks the database once for a list, then once more for every item in it.",
+        "whyItMatters": "Your products page makes 51 database calls instead of 1. With 10 users nobody notices; with 10,000 the database is overwhelmed and every page takes seconds.",
+        "howToFix": "Fetch all prices in one query, and cache the product list for 60 seconds so most visits don't hit the database at all."
+      },
+      "impact": {
+        "metric": "p50LatencyMs",
+        "atUsers": 10000,
+        "before": 4080,
+        "after": 90
+      },
+      "fixId": "fix-cache",
+      "conceptId": "n-plus-one",
+      "type": "error"
+    },
+    {
+      "id": "f-exposed-key",
+      "title": "Secret API key visible in the browser",
+      "category": "security",
+      "severity": "high",
+      "nodeId": "client",
+      "evidence": {
+        "file": "lib/supabase.ts",
+        "line": 5,
+        "snippet": "const supabase = createClient(URL, 'sb_secret_9f2c...')"
+      },
+      "lesson": {
+        "whatItIs": "A secret key is a password for your database. Code in the browser can be read by anyone.",
+        "whyItMatters": "Anyone who opens your site's developer tools can copy this key and read or delete all your data.",
+        "howToFix": "Keep the secret on the server in an environment variable (.env), and only use the public 'anon' key in the browser."
+      },
+      "fixId": "fix-env",
+      "conceptId": "secrets",
+      "type": "error"
+    },
+    {
+      "id": "f-checkout-errors",
+      "type": "warning",
+      "title": "Checkout has no error handling",
+      "category": "reliability",
+      "severity": "medium",
+      "nodeId": "server",
+      "evidence": {
+        "file": "app/api/checkout/route.ts",
+        "line": 10,
+        "snippet": "  const session = await stripe.checkout.sessions.create({ line_items, mode: 'payment' })\n  return Response.json({ url: session.url })"
+      },
+      "lesson": {
+        "whatItIs": "Error handling is code that decides what happens when a call fails, instead of letting the whole request crash.",
+        "whyItMatters": "If Stripe is slow or rejects a card, your checkout route throws and the customer sees a blank error page with no way to retry.",
+        "howToFix": "Wrap the Stripe call in try/catch, return a clear error the page can show, and log the failure so you can see it."
+      },
+      "conceptId": "error-handling",
+      "fixId": "fix-checkout"
+    },
+    {
+      "id": "f-no-ci",
+      "title": "No automatic tests on changes",
+      "category": "prod-readiness",
+      "severity": "medium",
+      "nodeId": "ghost-ci",
+      "lesson": {
+        "whatItIs": "CI (continuous integration) runs checks automatically every time code changes.",
+        "whyItMatters": "Right now a broken change goes straight to your users. CI catches it before it's merged.",
+        "howToFix": "Add a GitHub Actions workflow that installs, lints, type-checks and builds on every pull request."
+      },
+      "fixId": "fix-ci",
+      "conceptId": "ci",
+      "type": "improvement"
+    },
+    {
+      "id": "f-no-staging",
+      "title": "No staging environment",
+      "category": "prod-readiness",
+      "severity": "medium",
+      "nodeId": "ghost-staging",
+      "lesson": {
+        "whatItIs": "A staging environment is a private copy of your app where you try changes before real users see them.",
+        "whyItMatters": "Without one, every experiment happens on your live app.",
+        "howToFix": "Deploy every pull request to a preview URL with its own test database."
+      },
+      "conceptId": "staging",
+      "type": "improvement"
+    },
+    {
+      "id": "f-no-monitoring",
+      "title": "No error monitoring",
+      "category": "reliability",
+      "severity": "low",
+      "nodeId": "ghost-monitoring",
+      "lesson": {
+        "whatItIs": "Error monitoring records crashes and slow requests from real users.",
+        "whyItMatters": "Today you only find out something is broken when a user complains.",
+        "howToFix": "Add an error-monitoring SDK and an alert when the error rate jumps."
+      },
+      "conceptId": "monitoring",
+      "type": "improvement"
+    },
+    {
+      "id": "f-no-cache",
+      "type": "improvement",
+      "title": "No cache in front of the database",
+      "category": "scale",
+      "severity": "medium",
+      "nodeId": "ghost-cache",
+      "lesson": {
+        "whatItIs": "A cache keeps answers you just looked up in fast memory, so the next visitor gets them without asking the database again.",
+        "whyItMatters": "Every product page visit goes to the database today. At 10,000 users that is 50,000 queries a second, and the database falls over.",
+        "howToFix": "Batch the price query into one, then keep the product list in a cache for 60 seconds."
+      },
+      "impact": {
+        "metric": "p50LatencyMs",
+        "atUsers": 10000,
+        "before": 4080,
+        "after": 90
+      },
+      "fixId": "fix-cache",
+      "conceptId": "cache"
+    }
+  ],
+  "fixes": [
+    {
+      "id": "fix-cache",
+      "findingId": "f-n-plus-one",
+      "title": "Batch the price query and cache products for 60 s",
+      "summary": "Replaces 50 per-product queries with one, and caches the product list for 60 seconds.",
+      "filesChanged": [
+        "app/api/products/route.ts",
+        "lib/cache.ts"
+      ],
+      "after": {
+        "nodes": [
+          {
+            "id": "ghost-cache",
+            "health": "ok",
+            "files": [
+              "lib/cache.ts"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-server-db",
+            "label": "SELECT prices WHERE product_id IN (...)",
+            "callsPerRequest": 1
+          }
+        ],
+        "addEdges": [
+          {
+            "id": "e-server-cache",
+            "from": "server",
+            "to": "ghost-cache",
+            "label": "cache lookup",
+            "latencyMs": 2,
+            "callsPerRequest": 1,
+            "mainPath": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "fix-env",
+      "findingId": "f-exposed-key",
+      "title": "Move the secret key to the server",
+      "summary": "Moves the secret key into .env (server only), adds .env.example, and uses the public anon key in the browser.",
+      "filesChanged": [
+        "lib/supabase.ts",
+        ".env.example",
+        ".gitignore"
+      ],
+      "after": {
+        "nodes": [
+          {
+            "id": "client",
+            "health": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fix-ci",
+      "findingId": "f-no-ci",
+      "title": "Add a CI workflow",
+      "summary": "Adds .github/workflows/ci.yml: install, lint, type-check and build on every pull request.",
+      "filesChanged": [
+        ".github/workflows/ci.yml"
+      ],
+      "after": {
+        "nodes": [
+          {
+            "id": "ghost-ci",
+            "health": "ok",
+            "files": [
+              ".github/workflows/ci.yml"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fix-checkout",
+      "findingId": "f-checkout-errors",
+      "title": "Handle Stripe failures in checkout",
+      "summary": "Wraps the Stripe call in try/catch, returns a clear 502 error the page can show, and logs the failure.",
+      "filesChanged": [
+        "app/api/checkout/route.ts"
+      ],
+      "after": {
+        "nodes": [
+          {
+            "id": "server",
+            "health": "ok"
+          }
+        ]
+      }
+    }
+  ],
+  "score": {
+    "overall": 41,
+    "scale": 30,
+    "security": 20,
+    "reliability": 55,
+    "prodReadiness": 35
+  }
+}
