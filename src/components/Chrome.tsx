@@ -50,7 +50,7 @@ export function TopBar({ onMenu, onSearch, theme, onTheme, tabs, repo, sample }:
       <div className="topbar__spacer" />
       <button className="search-btn" onClick={onSearch} aria-label="Search lessons">
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-        <span>Search lessons &amp; concepts…</span>
+        <span>Search lessons…</span>
         <kbd>Ctrl K</kbd>
       </button>
       <button className="icon-btn" onClick={onTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
