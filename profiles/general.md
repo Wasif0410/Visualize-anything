@@ -8,12 +8,14 @@ Sample to copy the shape from: `src/content/general/learn/` (a fictional booksto
 
 Study the sources the user gave (documents, links, notes, the conversation). Write `content/FACTS.md`: one fact per line, each with its source. Mark anything uncertain `(unclear)` and leave it out of lessons. Mark future plans `(planned)`; lessons must tag those steps `planned` and never present them as live. Lessons may state only what FACTS.md says.
 
+Then research the **concepts** behind the topic: how the mechanism really works, where it breaks, what each choice costs, and what people who run it for a living know. This is what makes a lesson teach rather than describe. Put each claim under **Concepts** in FACTS.md with a source (official docs, a standard, a well-known reference).
+
 ## 2. Plan
 
 - Who is it for? Default: technical and non-technical readers at once.
 - Chapters → lessons → steps, in `src/content/general/learn/chapters.ts`.
-- Start with **the big picture** (the whole thing, one piece per step), then open the most important piece with the **hub layout** (it in the middle as a big box, each part on its own straight line), then go deeper into the flows that matter.
-- Each lesson: open with the **problem**, add **one** piece per step that solves part of it, end with a **recap**. 7 to 12 steps.
+- Start with **the big picture** (the whole thing, one piece per step), then open the most important piece with the **hub layout** (it in the middle as a big box, each part on its own straight line), then go deeper into the flows that matter. Levels climb as a ladder: Beginner, then Intermediate, then Advanced.
+- Each lesson follows **the arc** in [../content/AUTHORING.md](../content/AUTHORING.md): the problem, how it works (one piece per step), a concrete **case** where it goes wrong, the **trade-off**, an **insight**, and a **recap**. 7 to 12 steps, with an **Under the hood** section on the steps where the detail is worth it.
 
 ## 3. Write the lessons
 

@@ -36,10 +36,16 @@ The Errors and Improve maps are drawn automatically from this file (`src/code/mo
 
 ## 3. Write the lessons
 
-Folders: `src/content/code/learn/`, `errors/`, `improve/`, each with its own `chapters.ts`. Lesson ids must be unique across all three.
-- **Learn**: start with the whole app (the hub layout: the server as the big box in the middle), then one lesson per important path (a page load, sign-in, checkout, the data layer). Name the files in the text.
-- **Errors**: one lesson per error or warning. Set `findingId` on the lesson (and on steps about it) so the finding card, with its Fix prompt, shows beside the lesson. Walk through what happens, where the line is, why it matters, how to fix it.
-- **Improve**: one lesson per missing production piece (draw it with `status: "missing"`, then turn it `ok` in the step that explains the fix).
+Folders: `src/content/code/learn/`, `errors/`, `improve/`, each with its own `chapters.ts`. Lesson ids must be unique across all three. Copy `src/content/code/errors/n-plus-one.ts`: it is the reference.
+- **Learn**: start with the whole app (the hub layout: the server as the big box in the middle), then one lesson per important path (a page load, sign-in, checkout, the data layer). Name the files in the text. Order them as a ladder: Beginner first.
+- **Errors**: one lesson per error or warning. Set `findingId` on the lesson (and on steps about it) so the finding card, with its Fix prompt, shows beside the lesson. Walk through what happens, where the line is, a concrete case (the load, the attacker, the outage), the fix, what the fix costs, and what experienced engineers know about it.
+- **Improve**: one lesson per missing production piece (draw it with `status: "missing"`, then turn it `ok` in the step that explains the fix). Teach how the piece works, not just that it's missing.
+
+Every lesson follows the arc in [../content/AUTHORING.md](../content/AUTHORING.md) (problem, mechanism, case, trade-off, insight, recap). That's what turns a tour into something an engineer learns from:
+- **Use the real names**: N+1 query, cache-aside, TTL, row level security, idempotency key, webhook. Define each in the same sentence.
+- **Show the working** behind each number, from `app-model.json` and the formula in `simulate.ts`.
+- **Under the hood** (`step.deeper`): put the exact lines from the repo (labelled `Before · path:line`, checked by `npm test`) and the suggested change (`After (suggested)`) here, so the main text stays readable.
+- General knowledge you teach goes under **Concepts** in `content/FACTS.md`, with a source.
 
 Text rules and limits: [../content/AUTHORING.md](../content/AUTHORING.md).
 
