@@ -45,7 +45,7 @@ Follow your profile file. It covers research, the facts or the app model, lesson
 ## 3. Verify (don't skip)
 
 1. `npm run verify`: type check, lesson checks (each depth's shape and the level ladder), model checks, unit tests, the builds. All must pass.
-2. Step through **every** lesson in the browser, in light and dark mode and at phone width. Look for overlapping lines, arrows pointing the wrong way, labels covering things, steps that add more than one new piece, and anything you can't read.
+2. Step through **every** lesson in the browser, in light and dark mode and at phone width. Look for overlapping lines, arrows pointing the wrong way, labels covering things, steps that add more than one new piece, and anything you can't read. **Hand this walkthrough to the cheapest model you can, not your own context** (see [The browser check](#the-browser-check)): it is the most expensive part of a run, because every screenshot stays in the conversation and is re-read on every later turn.
 3. Code profile: `TOUR_REPO_DIR=<path to the repo> npm test` proves every quoted snippet (findings and Under the hood) matches the real file line for line.
 4. Reread each lesson as its reader. Overview: could someone outside the field retell the story afterwards? Technical: do the case, the trade-off and the insight say something an engineer couldn't have guessed? If not, fix it before handing it back.
 
@@ -55,4 +55,32 @@ Tell the user how to open it (`npm run dev`, the URL), list the chapters and les
 
 ## Using cheaper agents
 
-For big tours, have subagents write individual lessons or models from a tight spec (the lesson's facts, its nodes and its step plan). Review every result yourself, in the browser, before showing the user.
+Keep the expensive thinking (reading the repo or the research, finding the problems, planning the lessons, reviewing) on your own model. Hand the mechanical work to cheaper subagents. In Claude Code that is the Agent tool's `model` parameter; other agents have their own way, or you do it yourself.
+
+| Work | Who does it |
+|---|---|
+| Reading, findings, lesson plans, final review | You |
+| Writing a lesson or model from a tight spec (big tours only: its facts, its nodes, its step plan) | A subagent on `sonnet` |
+| The browser check | A subagent on `haiku` |
+
+Review every result yourself before showing the user.
+
+### The browser check
+
+Start the dev server yourself (`npm run dev`) and make sure the browser window or pane is visible: a hidden one pauses animation, so the camera never settles and boxes look cut off at the edge. Then start one `haiku` subagent with a brief like the one below. Fill in the URL and list each lesson's route with its number of steps. After the first pass, list only the lessons you changed. Don't take screenshots in your own context while it runs.
+
+```text
+Check a tour site at <URL> for visual problems. Report text only; never paste screenshots or images into your reply.
+Lessons (route, number of steps):
+- #/learn/<lesson-id> (<n> steps)
+- ...
+For each lesson, open <URL>/<route>/1 through <URL>/<route>/<n> and take a screenshot of each step:
+1. in light theme at desktop width (1280x800),
+2. in dark theme (the top-bar button labelled "Switch to dark theme"),
+3. at phone width (390x844), light theme.
+After each page load or step change, wait 2 seconds before the screenshot so the camera finishes moving. Before reporting something cut off at the edge, wait 2 more seconds and check again.
+Look for: lines or arrows crossing through boxes, arrows pointing the wrong way, labels covering other labels or boxes, text cut off or too faint to read, a step adding more than one new box, anything off screen or scrolling sideways. Step names shortened with "…" in the step bar are normal; don't report them.
+Reply with one line per problem: route/step | theme or width | what is wrong and where. If a lesson has no problems, write "<route>: OK". Nothing else.
+```
+
+Fix what it reports, then confirm each fix yourself with one screenshot of that step only. Haiku can miss subtle problems, so still look at the first step and the last step of each new lesson yourself.
