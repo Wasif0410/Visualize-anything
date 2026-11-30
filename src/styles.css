@@ -204,11 +204,11 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
   background: var(--sheet); border: 1.16px solid var(--line); border-radius: 14px; box-shadow: var(--card-shadow);
   padding: 0 16px 16px; display: flex; flex-direction: column; min-width: 0;
 }
-.lesson-head { padding: 22px 14px 12px; }
-.crumbs { font-size: 12.5px; font-weight: 600; display: flex; gap: 8px; color: var(--ink-2); }
+.lesson-head { padding: 18px 2px 0 18px; }
+.crumbs { font-size: 12.5px; font-weight: 600; line-height: 15px; display: flex; gap: 8px; color: var(--ink-2); }
 .crumbs span:nth-child(2) { color: var(--muted-2); }
-.title-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
-.lesson-title { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.45px; line-height: 1.15; }
+.title-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+.lesson-title { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.45px; line-height: 29px; }
 .meta { margin-left: auto; display: flex; gap: 6px; }
 .meta-pill {
   display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 13px;
@@ -218,15 +218,16 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
 .meta-pill--time { background: var(--amber-pill); }
 .meta-pill--level { background: var(--mint); }
 .meta-pill--steps { background: var(--violet); }
-.lesson-sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.lesson-sub { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 16px; }
 
 .stage {
   position: relative; background: var(--stage); border: 1.16px solid var(--line); border-radius: 12px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 8px 18px -16px rgba(80, 60, 35, 0.4);
-  overflow: hidden; flex: 1; min-height: 420px; display: flex; flex-direction: column;
+  overflow: hidden; flex: 1; min-height: 420px; display: flex; flex-direction: column; margin-top: 12px;
 }
-.stage__top { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; gap: 8px; align-items: flex-start; z-index: 2; pointer-events: none; }
-.metrics { display: flex; gap: 7px; flex-wrap: wrap; pointer-events: auto; }
+/* Metrics and controls sit above the canvas and the legend below it, so the drawing never hides behind them. */
+.stage__top { display: flex; gap: 8px; align-items: flex-start; padding: 11px 12px 0; flex: none; }
+.metrics { display: flex; gap: 7px; flex-wrap: wrap; }
 .metric {
   min-width: 100px; padding: 5px 9px 6px; border-radius: 8px; border: 1.16px solid var(--line-strong);
   background: var(--card); transition: background .3s, border-color .3s;
@@ -235,16 +236,16 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
 .metric__value { font-size: 13px; font-weight: 800; margin-top: 1px; white-space: nowrap; }
 .metric--fresh { background: var(--amber-pill); border-color: var(--ink-2); box-shadow: var(--pop-sm); }
 .metric--fresh .metric__value { color: var(--rust); animation: tick .45s ease; }
-.controls { margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
+.controls { margin-left: auto; display: flex; gap: 6px; }
 .ctrl-btn {
   display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px;
   border: 1.16px solid var(--ink-2); background: var(--card); cursor: pointer; font-size: 12px; font-weight: 700;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1.5px 0 var(--ink-2);
 }
 .ctrl-btn:active { transform: translateY(1px); box-shadow: none; }
-.scene-box { position: relative; flex: 1; min-height: 0; }
+.scene-box { position: relative; flex: 1; min-height: 0; margin: 0 12px; }
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.legend { position: absolute; left: 14px; bottom: 10px; display: flex; gap: 14px; font-size: 11px; color: var(--muted); }
+.legend { display: flex; gap: 14px; padding: 7px 14px 10px; flex: none; font-size: 11px; line-height: 13px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 9px; height: 9px; border-radius: 50%; border: 1.3px solid var(--ink-2); }
 
@@ -284,7 +285,7 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
 .dot--event { fill: var(--dot-event); }
 
 /* stepper inside the main card */
-.stepper { padding: 12px 6px 0; }
+.stepper { padding: 12px 6px 0; margin-top: 0; }
 .stepper__head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px; }
 .stepper__head strong { font-size: 12px; letter-spacing: .07em; }
 .stepper__head span { font-size: 11.5px; color: var(--muted); }
@@ -403,7 +404,8 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
   .side { display: contents; }
   .main-card { display: contents; }
   .lesson-head { order: 1; background: var(--sheet); border: 1.16px solid var(--line); border-radius: 14px; }
-  .stage { order: 2; min-height: 0; aspect-ratio: 4 / 3.2; flex: none; }
+  /* Taller than the canvas ratio, to make room for the controls row above the canvas. */
+  .stage { order: 2; min-height: 0; aspect-ratio: 4 / 3.65; flex: none; }
   .panel { order: 3; }
   .stepper { order: 4; background: var(--sheet); border: 1.16px solid var(--line); border-radius: 14px; padding: 12px; overflow-x: auto; }
   .learn { order: 5; }
@@ -417,7 +419,8 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
   .search-btn span, .search-btn kbd { display: none; }
   .lesson-title { font-size: 23px; }
   .meta { margin-left: 0; }
-  .stage__top { left: 8px; right: 8px; top: 8px; }
+  .stage__top { padding: 8px 8px 0; }
+  .scene-box { margin: 4px 6px 6px; }
   .metric { min-width: 0; padding: 4px 7px; }
   .metric__value { font-size: 11.5px; }
   .ctrl-btn span { display: none; }
