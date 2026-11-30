@@ -1,4 +1,4 @@
-import type { Lesson } from "../../types";
+import type { Lesson } from "../../../types";
 
 /**
  * Example lesson 3. How a code change reaches the live shop, one stage per

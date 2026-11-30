@@ -1,4 +1,4 @@
-import type { Lesson } from "../../types";
+import type { Lesson } from "../../../types";
 
 /**
  * Example lesson 1 (the reference lesson: copy its structure and tone).

@@ -1,4 +1,4 @@
-import type { Lesson } from "../types";
+import type { Lesson, NodeStatus } from "../types";
 import type { SceneState } from "../svg/Scene";
 
 export interface StepView extends SceneState {
@@ -13,6 +13,8 @@ export function viewAt(lesson: Lesson, index: number): StepView {
   const visible = new Set<string>();
   const metrics: Record<string, string> = {};
   const ticks = new Set<number>();
+  const status: Record<string, NodeStatus> = {};
+  for (const n of lesson.nodes) if (n.status) status[n.id] = n.status;
   let freshMetrics = new Set<string>();
   const last = Math.max(0, Math.min(index, lesson.steps.length - 1));
   for (let i = 0; i <= last; i++) {
@@ -20,6 +22,7 @@ export function viewAt(lesson: Lesson, index: number): StepView {
     s.add?.forEach((id) => visible.add(id));
     s.remove?.forEach((id) => visible.delete(id));
     s.ticks?.forEach((t) => ticks.add(t));
+    if (s.status) Object.assign(status, s.status);
     if (s.metrics) {
       if (i === last) freshMetrics = new Set(Object.keys(s.metrics));
       Object.assign(metrics, s.metrics);
@@ -35,6 +38,7 @@ export function viewAt(lesson: Lesson, index: number): StepView {
     focus: new Set(step?.focus ?? []),
     flows: step?.flows ?? [],
     badges: step?.badges ?? {},
+    status,
     metrics,
     freshMetrics,
     ticks,
@@ -51,6 +55,7 @@ export function validateLesson(lesson: Lesson): string[] {
     if (!nodeIds.has(e.to)) problems.push(`${lesson.id}: edge ${e.id} to unknown node ${e.to}`);
   }
   lesson.steps.forEach((s, i) => {
+    for (const id of Object.keys(s.status ?? {})) if (!nodeIds.has(id)) problems.push(`${lesson.id} step ${i + 1}: status for unknown node "${id}"`);
     const mention = [...(s.add ?? []), ...(s.remove ?? []), ...(s.focus ?? []), ...Object.keys(s.badges ?? {}), ...(s.flows ?? []).map((f) => f.edge)];
     for (const id of mention) if (!ids.has(id)) problems.push(`${lesson.id} step ${i + 1}: unknown id "${id}"`);
     for (const t of s.ticks ?? []) if (t < 0 || t >= lesson.learn.length) problems.push(`${lesson.id} step ${i + 1}: tick ${t} out of range`);

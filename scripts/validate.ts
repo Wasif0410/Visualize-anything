@@ -1,36 +1,54 @@
 /**
- * Content checks for every lesson. Run: npm run validate
+ * Content checks for every lesson, in both profiles. Run: npm run validate
  * Fails (exit 1) on broken references, overlaps, overlong text and banned wording.
  */
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Lesson } from "../src/types";
+import type { Chapter, Lesson } from "../src/types";
 import { validateLesson, viewAt } from "../src/lib/lessonState";
-import { chapters } from "../src/content/chapters";
 import { arrange, GAP } from "../src/lib/arrange";
 import { faceLabelled, footprint, modelFor } from "../src/lib/modelKind";
 
-const dir = join(import.meta.dirname, "..", "src", "content", "lessons");
-const files = readdirSync(dir).filter((f) => f.endsWith(".ts"));
+// One folder per profile and mode (see src/content/index.ts). A folder that doesn't exist is skipped.
+const FOLDERS = ["general/learn", "code/learn", "code/errors", "code/improve"] as const;
 const lessons: Lesson[] = [];
-for (const f of files) {
-  const mod = (await import(pathToFileURL(join(dir, f)).href)) as { lesson?: Lesson };
-  if (!mod.lesson) { console.error(`${f}: no exported \`lesson\``); process.exitCode = 1; continue; }
-  if (`${mod.lesson.id}.ts` !== f) console.error(`${f}: lesson.id "${mod.lesson.id}" should match the file name`);
-  lessons.push(arrange(mod.lesson));
-}
-
-// Words that could read as financial advice or overclaiming (owner decision 2026-11-25).
-const BANNED = /\b(recommend\w*|advice|advise\w*|guarantee\w*|best rate|optimal|always the cheapest|never fails|100% secure|unhackable)\b/i;
-
+const chapterIds = new Set<string>();
 const problems: string[] = [];
 const warn: string[] = [];
-const chapterIds = new Set(chapters.flatMap((c) => c.lessons));
+
+for (const folder of FOLDERS) {
+  const dir = join(import.meta.dirname, "..", "src", "content", folder);
+  if (!existsSync(dir)) continue;
+  const profile = folder.split("/")[0];
+  const chaptersFile = join(dir, "chapters.ts");
+  if (!existsSync(chaptersFile)) { problems.push(`${folder}: missing chapters.ts`); continue; }
+  const { chapters } = (await import(pathToFileURL(chaptersFile).href)) as { chapters: Chapter[] };
+  const here = new Set<string>();
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts") && x !== "chapters.ts")) {
+    const mod = (await import(pathToFileURL(join(dir, f)).href)) as { lesson?: Lesson };
+    if (!mod.lesson) { problems.push(`${folder}/${f}: no exported \`lesson\``); continue; }
+    if (`${mod.lesson.id}.ts` !== f) problems.push(`${folder}/${f}: lesson.id "${mod.lesson.id}" should match the file name`);
+    // Ids are unique within a profile (search and routing look lessons up by id).
+    const key = `${profile}:${mod.lesson.id}`;
+    if (chapterIds.has(`seen:${key}`)) problems.push(`${folder}/${f}: lesson id "${mod.lesson.id}" is used twice in the ${profile} profile`);
+    chapterIds.add(`seen:${key}`);
+    here.add(mod.lesson.id);
+    lessons.push(arrange(mod.lesson));
+  }
+  for (const c of chapters) for (const id of c.lessons) {
+    chapterIds.add(id);
+    if (!here.has(id)) problems.push(`${folder}/chapters.ts: lists "${id}" but there is no ${folder}/${id}.ts`);
+  }
+}
+
+// Words that overclaim. Edit the list for your domain.
+const BANNED = /\b(recommend\w*|advice|advise\w*|guarantee\w*|best rate|optimal|always the cheapest|never fails|100% secure|unhackable)\b/i;
+
 
 for (const l of lessons) {
   problems.push(...validateLesson(l));
-  if (!chapterIds.has(l.id)) problems.push(`${l.id}: not listed in chapters.ts`);
+  if (!chapterIds.has(l.id)) problems.push(`${l.id}: not listed in its folder's chapters.ts`);
   if (l.steps.length < 7 || l.steps.length > 12) problems.push(`${l.id}: ${l.steps.length} steps (want 7–12)`);
   if (l.learn.length < 3 || l.learn.length > 5) problems.push(`${l.id}: ${l.learn.length} learn items (want 3–5)`);
   if (l.summary.length > 140) problems.push(`${l.id}: summary is ${l.summary.length} chars (max 140)`);
@@ -67,8 +85,8 @@ for (const l of lessons) {
     if (s.callout && s.callout.text.length > 200) problems.push(`${where}: callout > 200 chars`);
     const text = [s.title, ...s.body, s.callout?.text ?? "", ...(s.changes ?? [])].join(" ");
     const m = text.match(BANNED);
-    if (m) problems.push(`${where}: wording "${m[0]}" (no financial advice or overclaiming)`);
-    if (i > 0 && !s.add && !s.focus && !s.flows && !s.badges && !s.metrics) warn.push(`${where}: changes nothing in the scene`);
+    if (m) problems.push(`${where}: wording "${m[0]}" (overclaims; see BANNED in scripts/validate.ts)`);
+    if (i > 0 && !s.add && !s.focus && !s.flows && !s.badges && !s.metrics && !s.status) warn.push(`${where}: changes nothing in the scene`);
   });
   // Label overlaps are resolved live in the scene (src/svg/Scene.tsx), so they are not checked here.
   if (!l.steps.some((s) => s.flows?.length)) warn.push(`${l.id}: no animated flows at all`);

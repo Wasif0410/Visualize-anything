@@ -1,0 +1,55 @@
+/* Code profile pieces: finding cards and fix actions. Uses the tokens in src/styles.css. */
+.finding {
+  background: var(--card); border: 1.16px solid var(--line); border-left: 4px solid var(--line-strong);
+  border-radius: 12px; padding: 11px 13px 12px; box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 7px; min-width: 0;
+}
+.finding--error { border-left-color: #d04e6a; }
+.finding--warning { border-left-color: #d9892b; }
+.finding--improvement { border-left-color: #8a63d2; }
+.finding--resolved { border-left-color: #3fa456; opacity: .82; }
+.finding--selected { border-color: var(--ink); box-shadow: var(--pop); }
+.finding__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.finding__type { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 11px; border: 1.16px solid; }
+.finding__type--error { background: #fbe1df; color: #a1302b; border-color: #d98a84; }
+.finding__type--warning { background: var(--amber-pill); color: #7a4a07; border-color: #dcb068; }
+.finding__type--improvement { background: var(--violet); color: var(--violet-ink); border-color: #b9a6dc; }
+.finding__type--resolved { background: var(--mint); color: var(--green-ink); border-color: #9bc595; }
+.finding__sev { font-size: 10.5px; color: var(--muted); text-transform: capitalize; }
+.finding__title { margin: 0; font-size: 14.5px; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; }
+.finding__select { all: unset; cursor: pointer; }
+.finding__select:hover { text-decoration: underline; text-underline-offset: 3px; }
+.finding__select:focus-visible { outline: 2px solid #2b3eff; outline-offset: 2px; border-radius: 4px; }
+.finding__text, .finding__fix, .finding__impact, .finding__files { margin: 0; font-size: 12.3px; line-height: 1.55; color: var(--ink-2); }
+.finding__impact s { color: #a1302b; }
+.finding__impact strong { color: var(--green-ink); }
+.finding__impact small { color: var(--muted); }
+.finding__files code, .finding__code figcaption code { font-size: 11px; padding: 1px 5px; border-radius: 5px; background: var(--sheet); border: 1.16px solid var(--line); margin-left: 4px; }
+.finding__code { margin: 0; }
+.finding__code figcaption code { margin-left: 0; }
+.finding__code pre {
+  margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: #1f1d1a; color: #f4ebe0; font-size: 11.2px; line-height: 1.6;
+  overflow-x: auto; border: 1.16px solid var(--ink);
+}
+.finding__line { display: block; white-space: pre; }
+.finding__line i { display: inline-block; width: 2.6em; color: #8b847a; font-style: normal; user-select: none; }
+.finding__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+.finding__lesson { font-size: 12px; font-weight: 700; color: var(--ink); }
+
+.fix-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border-radius: 8px; font-size: 12.5px; font-weight: 800;
+  border: 1.16px solid var(--ink); background: var(--sheet); color: var(--ink); cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.fix-btn--compact { height: 28px; padding: 0 10px; font-size: 12px; }
+.fix-btn--go { background: var(--green); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), var(--pop); }
+.fix-btn--go:active { transform: translate(1px, 2px); box-shadow: none; }
+.fix-btn--busy { cursor: progress; opacity: .85; }
+.fix-btn--done { background: var(--mint); border-color: #3fa456; color: var(--green-ink); cursor: default; }
+a.fix-btn--done { cursor: pointer; }
+.fix-btn__spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: fix-spin .7s linear infinite; }
+@keyframes fix-spin { to { transform: rotate(360deg); } }
+.fix-btn__failed { display: inline-flex; flex-direction: column; gap: 4px; }
+.fix-btn__failed small { color: #a1302b; font-size: 11px; }
+.fix-btn:focus-visible { outline: 2px solid #2b3eff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .fix-btn__spin { animation-duration: 2s; } }
+
+:root[data-theme="dark"] .finding__code pre { background: #0f0e0c; }

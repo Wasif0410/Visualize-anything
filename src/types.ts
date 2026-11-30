@@ -58,7 +58,15 @@ export interface SceneNode {
   model?: ModelKind;
   /** Set by the tidy layout: zone w/h run along the screen axes instead of the floor axes. */
   axes?: "screen";
+  /** Starting status; steps can change it with `Step.status`. */
+  status?: NodeStatus;
 }
+
+/**
+ * How a node is doing. Drawn as a coloured plate under the model; "missing" draws the
+ * model as a faded ghost box (a production piece the app doesn't have yet). Absent = normal.
+ */
+export type NodeStatus = "ok" | "warning" | "critical" | "missing";
 
 export type EdgeStyle = "dashed" | "solid" | "dotted";
 
@@ -117,6 +125,10 @@ export interface Step {
   metrics?: Record<string, string>;
   /** Indexes into lesson.learn that become ticked at this step. */
   ticks?: number[];
+  /** Node statuses set at this step (persist until changed, like metrics). */
+  status?: Record<string, NodeStatus>;
+  /** Code profile: the finding (src/code/model/types.ts) this step is about, if any. */
+  findingId?: string;
 }
 
 export interface MetricSlot {
@@ -139,6 +151,8 @@ export interface Lesson {
   nodes: SceneNode[];
   edges: SceneEdge[];
   steps: Step[];
+  /** Errors / Improve lessons: the finding the whole lesson is about (shows its fix card). */
+  findingId?: string;
 }
 
 export interface Chapter {

@@ -1,0 +1,116 @@
+/* Errors overview (health check). Same look as the lesson page; tokens from src/styles.css. */
+
+/* Status colours match the plates the scene draws (src/svg/Scene.tsx, STATUS_COLOR). */
+.health {
+  --st-critical: #d04e6a; --st-critical-bg: #fbd9dd;
+  --st-warning: #d9892b;  --st-warning-bg: #fdebc8;
+  --st-ok: #3fa456;       --st-ok-bg: #e3f3dc;
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; padding: 10px 12px 12px 2px; min-width: 0;
+}
+
+/* ---------------------------------------------------------------- map card */
+.health__map {
+  background: var(--sheet); border: 1.16px solid var(--line); border-radius: 14px; box-shadow: var(--card-shadow);
+  padding: 0 16px 14px; display: flex; flex-direction: column; min-width: 0;
+}
+.health__head { padding: 22px 14px 12px; }
+.health__crumbs { font-size: 12.5px; font-weight: 600; display: flex; gap: 8px; color: var(--ink-2); margin-bottom: 4px; }
+.health__crumbs span:nth-child(2) { color: var(--muted-2); }
+.health__summary { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.health__summary--clear { color: var(--green-ink); }
+.health__dot { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 1.3px solid var(--ink-2); }
+.health__dot[data-tone="critical"] { background: var(--st-critical); }
+.health__dot[data-tone="warning"] { background: var(--st-warning); }
+.health__dot[data-tone="ok"] { background: var(--st-ok); }
+.health__overview { max-width: 78ch; line-height: 1.55; }
+
+.health-legend {
+  order: 3; list-style: none; margin: 10px 4px 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  font-size: 11.5px; color: var(--muted);
+}
+.health-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.health-legend__hint { margin-left: auto; font-style: italic; }
+
+.health-swatch { display: inline-block; width: 11px; height: 11px; flex: none; border-radius: 3px; border: 2px solid var(--line-strong); background: var(--card-2); }
+.health-swatch[data-tone="critical"] { border-color: var(--st-critical); background: var(--st-critical-bg); }
+.health-swatch[data-tone="warning"] { border-color: var(--st-warning); background: var(--st-warning-bg); }
+.health-swatch[data-tone="ok"] { border-color: var(--st-ok); background: var(--st-ok-bg); }
+.health-swatch[data-tone="missing"] { border-style: dashed; border-color: var(--muted-2); background: transparent; }
+
+/* ---------------------------------------------------------------- side column */
+.health__side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.health__list { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 12px; }
+
+.health-panel {
+  background: var(--card); border: 1.16px solid var(--line); border-radius: 14px; box-shadow: var(--card-shadow);
+  padding: 13px 14px 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.health-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.health-panel__head h2 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.health-panel__all { height: 28px; font-size: 12px; }
+.health-panel__status { margin: 0; font-size: 12px; color: var(--muted); }
+
+.health-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.health-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px;
+  border: 1.16px solid var(--line-strong); background: var(--sheet); color: var(--ink); cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 700;
+}
+.health-chip:hover { background: var(--card-2); }
+.health-chip[aria-pressed="true"] { background: var(--green); border-color: var(--ink); box-shadow: var(--pop-sm); }
+.health-chip__n { font-size: 11px; font-weight: 800; color: var(--muted); }
+.health-chip[aria-pressed="true"] .health-chip__n { color: var(--ink); }
+
+.health-node {
+  background: var(--card); border: 1.16px solid var(--line); border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 6px;
+}
+.health-node h3 { margin: 0; font-size: 14px; font-weight: 800; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.health-node h3 span { font-size: 11px; font-weight: 600; color: var(--muted); }
+.health-node p { margin: 0; font-size: 12.3px; line-height: 1.55; color: var(--ink-2); }
+.health-node code { font-size: 11px; padding: 1px 5px; border-radius: 5px; background: var(--sheet); border: 1.16px solid var(--line); }
+.health-node__files { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.health-clear {
+  display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; border-radius: 14px;
+  background: var(--mint); border: 1.16px solid var(--st-ok); box-shadow: var(--card-shadow);
+  animation: rise .4s cubic-bezier(.2, .9, .25, 1) both;
+}
+.health-clear__icon {
+  width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  background: var(--st-ok); color: #fff; border: 1.16px solid var(--ink-2);
+}
+.health-clear h3 { margin: 0 0 3px; font-size: 16px; font-weight: 800; color: var(--green-ink); }
+.health-clear p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.health-clear a { color: var(--ink); font-weight: 700; }
+
+.health-chip:focus-visible, .health-clear a:focus-visible, .health .ctrl-btn:focus-visible, .health .btn:focus-visible {
+  outline: 2px solid #2b3eff; outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- dark theme */
+:root[data-theme="dark"] .health {
+  --st-critical-bg: #4a2229; --st-warning-bg: #4a3a1c; --st-ok-bg: #22382a;
+}
+:root[data-theme="dark"] .health-chip:focus-visible,
+:root[data-theme="dark"] .health-clear a:focus-visible,
+:root[data-theme="dark"] .health .ctrl-btn:focus-visible,
+:root[data-theme="dark"] .health .btn:focus-visible { outline-color: #8fa0ff; }
+
+/* ---------------------------------------------------------------- sizes */
+/* Desktop: fill the window like a lesson; the side column scrolls on its own. */
+@media (min-width: 1021px) {
+  .health { height: calc(100vh - 47px); min-height: 640px; }
+  .health__map { min-height: 0; overflow: hidden; }
+  .health__side { min-height: 0; overflow-y: auto; padding-right: 2px; }
+}
+@media (max-width: 1180px) {
+  .health { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+@media (max-width: 1020px) {
+  .health { grid-template-columns: 1fr; padding: 10px 12px; }
+  .health__map { padding: 0 12px 12px; }
+}
+@media (max-width: 640px) {
+  .health__head { padding: 16px 4px 10px; }
+  .health-legend__hint { margin-left: 0; flex-basis: 100%; }
+}
