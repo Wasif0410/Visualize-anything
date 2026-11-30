@@ -1,0 +1,45 @@
+name: Bug report
+description: Something looks wrong or doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please fill in what you can.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is it?
+      options:
+        - A generated tour (the website)
+        - The skill instructions (SKILL.md / profiles)
+        - Code profile (Errors, Improve, fix prompts)
+        - General profile
+        - Models / rendering
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. npm run dev:code
+        2. Open #/errors
+        3. ...
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: For anything visual, a screenshot helps a lot.
+  - type: input
+    id: env
+    attributes:
+      label: Browser, OS and Node version
+      placeholder: Chrome 140, Windows 11, Node 24

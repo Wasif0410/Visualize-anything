@@ -99,7 +99,8 @@
 .lab-bars__row { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 8px; }
 .lab-bars__row dt { font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
 .lab-bars__row dd { margin: 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.lab-bars__bar { display: block; height: 12px; border-radius: 4px; border: 1.16px solid var(--ink-2); flex: none; transition: width .3s ease; }
+/* Shrinks to leave room for its value, so a 100% bar never pushes the number out of the card. */
+.lab-bars__bar { display: block; height: 12px; border-radius: 4px; border: 1.16px solid var(--ink-2); flex: 0 1 auto; min-width: 2px; box-sizing: border-box; transition: width .3s ease; }
 .lab-bars__bar--before { background: var(--rust); }
 .lab-bars__bar--after { background: var(--green-2); }
 .lab-bars__value { font-size: 12.5px; font-weight: 800; white-space: nowrap; }

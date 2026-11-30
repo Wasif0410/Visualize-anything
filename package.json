@@ -2,7 +2,32 @@
   "name": "visualize-anything",
   "private": true,
   "version": "0.1.0",
-  "description": "A template for interactive, step-by-step isometric tours of any system.",
+  "description": "An agent skill that turns any codebase or idea into an interactive, step-by-step isometric tour.",
+  "license": "MIT",
+  "author": "Wasif0410",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Wasif0410/Visualize-anything.git"
+  },
+  "homepage": "https://github.com/Wasif0410/Visualize-anything#readme",
+  "bugs": {
+    "url": "https://github.com/Wasif0410/Visualize-anything/issues"
+  },
+  "keywords": [
+    "claude-code",
+    "agent-skill",
+    "visualization",
+    "isometric",
+    "svg",
+    "architecture-diagram",
+    "codebase-tour",
+    "onboarding",
+    "react",
+    "vite"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite --port 4340 --strictPort",

@@ -23,7 +23,7 @@ export function TopBar({ onMenu, onSearch, theme, onTheme, tabs, repo, sample }:
       </button>
       <a className="brand" href="#/" aria-label={`${site.title}, home`}>
         <span className="brand__mark" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 32 32"><path d="M8 24 16 8l8 16" stroke="#d4f25a" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" /><path d="M11.5 18h9" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
+          <svg width="18" height="18" viewBox="0 0 64 64"><polygon points="32,12 52,22 52,40 32,50 12,40 12,22" fill="#a9c5e8" /><polygon points="32,32 52,22 52,40 32,50" fill="#93b4dc" /><polygon points="32,12 52,22 32,32 12,22" fill="#dfebf9" /><polygon points="32,12 52,22 52,40 32,50 12,40 12,22" fill="none" stroke="#f4ebe0" strokeWidth="3.4" strokeLinejoin="round" /><circle cx="49" cy="49" r="7" fill="#f3b47f" stroke="#f4ebe0" strokeWidth="3" /></svg>
         </span>
         <span className="brand__name">{site.name} <em>{site.accent}</em></span>
       </a>

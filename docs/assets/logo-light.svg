@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="730" height="240" viewBox="0 0 730 240" role="img" aria-labelledby="t">
+  <title id="t">/visualize anything</title>
+  <defs>
+    <linearGradient id="blue-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfebf9"/><stop offset="1" stop-color="#cde0f5"/></linearGradient>
+    <linearGradient id="blue-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd3ef"/><stop offset="1" stop-color="#a9c5e8"/></linearGradient>
+    <linearGradient id="green-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2f2d7"/><stop offset="1" stop-color="#d1e9c2"/></linearGradient>
+    <linearGradient id="green-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3e1b2"/><stop offset="1" stop-color="#b3d79f"/></linearGradient>
+    <linearGradient id="violet-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2eaf9"/><stop offset="1" stop-color="#e6dbf4"/></linearGradient>
+    <linearGradient id="violet-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9cbef"/><stop offset="1" stop-color="#cbbae6"/></linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <!-- links on the floor, then the blocks back to front -->
+  <path d="M188 150 L222 133" fill="none" stroke="#211e1b" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="6 5"/>
+  <path d="M60 150 L36 138" fill="none" stroke="#211e1b" stroke-width="2.4" stroke-linecap="round"/>
+  
+  <g>
+    <polygon points="252,56 292,76 292,112 252,132 212,112 212,76" transform="translate(0 8)" fill="#6b5236" opacity="0.10" filter="url(#soft)"/>
+    <polygon points="252,56 292,76 292,112 252,132 212,112 212,76" fill="url(#green-side)"/>
+    <polygon points="252,96 292,76 292,112 252,132" fill="#3a2a14" opacity="0.06"/>
+    <polygon points="252,56 292,76 252,96 212,76" fill="url(#green-top)"/>
+    <polyline points="212,76 252,96 292,76" transform="translate(0 1.8)" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="252,56 292,76 292,112 252,132 212,112 212,76" fill="none" stroke="#211e1b" stroke-width="2.6" stroke-linejoin="round"/>
+  </g>
+  
+  <g>
+    <polygon points="30,85 56,98 56,122 30,135 4,122 4,98" transform="translate(0 5)" fill="#6b5236" opacity="0.10" filter="url(#soft)"/>
+    <polygon points="30,85 56,98 56,122 30,135 4,122 4,98" fill="url(#violet-side)"/>
+    <polygon points="30,111 56,98 56,122 30,135" fill="#3a2a14" opacity="0.06"/>
+    <polygon points="30,85 56,98 30,111 4,98" fill="url(#violet-top)"/>
+    <polyline points="4,98 30,111 56,98" transform="translate(0 1.8)" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="30,85 56,98 56,122 30,135 4,122 4,98" fill="none" stroke="#211e1b" stroke-width="2.6" stroke-linejoin="round"/>
+  </g>
+  
+  <g>
+    <polygon points="120,85 182,116 182,172 120,203 58,172 58,116" transform="translate(0 12)" fill="#6b5236" opacity="0.10" filter="url(#soft)"/>
+    <polygon points="120,85 182,116 182,172 120,203 58,172 58,116" fill="url(#blue-side)"/>
+    <polygon points="120,147 182,116 182,172 120,203" fill="#3a2a14" opacity="0.06"/>
+    <polygon points="120,85 182,116 120,147 58,116" fill="url(#blue-top)"/>
+    <polyline points="58,116 120,147 182,116" transform="translate(0 1.8)" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="120,85 182,116 182,172 120,203 58,172 58,116" fill="none" stroke="#211e1b" stroke-width="2.6" stroke-linejoin="round"/>
+  </g>
+  <!-- the main block's icon: a small server, upright on its top face -->
+  <g fill="none" stroke="#211e1b" stroke-width="2.4" stroke-linecap="round">
+    <rect x="104" y="99" width="32" height="9" rx="2.5"/>
+    <rect x="104" y="112" width="32" height="9" rx="2.5"/>
+    <path d="M110 103.5h1 M110 116.5h1"/>
+  </g>
+  <!-- traffic: an orange dot travelling along the dashed link -->
+  <circle cx="205" cy="141.5" r="6.5" fill="#f3b47f" stroke="#211e1b" stroke-width="2"/>
+  <!-- wordmark -->
+  <g font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="800">
+    <text x="318" y="112" font-size="64" textLength="384" lengthAdjust="spacingAndGlyphs" fill="#211e1b" letter-spacing="-1.5"><tspan fill="#c2552d">/</tspan>visualize</text>
+    <rect x="318" y="134" width="324" height="66" rx="12" fill="#211e1b" transform="translate(3 4)"/>
+    <rect x="318" y="134" width="324" height="66" rx="12" fill="#cfe3b2" stroke="#211e1b" stroke-width="2.4"/>
+    <text x="341" y="182" font-size="58" textLength="278" lengthAdjust="spacingAndGlyphs" fill="#211e1b" letter-spacing="-1.5">anything</text>
+  </g>
+</svg>
