@@ -1,10 +1,50 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_ZOOM, MIN_ZOOM, planCamera, type Bounds } from "../src/svg/camera";
+import { MAX_ZOOM, MIN_ZOOM, panCamera, planCamera, planPhoneCamera, READABLE_ZOOM, type Bounds } from "../src/svg/camera";
 
 // The reference tour's scene canvas at a 1440x900 window.
 const W = 804, H = 536;
+// The desktop and phone canvases from layoutCheck.ts.
+const DW = 617, DH = 381, PW = 352, PH = 286;
 const box = (x0: number, y0: number, x1: number, y1: number): Bounds => ({ x0, y0, x1, y1 });
+
+test("desktop canvases are framed exactly as before (the phone minimum is not used)", () => {
+  const b = box(0, 0, 900, 500);
+  assert.deepEqual(planCamera(b, DW, DH, null), planCamera(b, DW, DH, null, MIN_ZOOM));
+  assert.equal(planCamera(box(0, 0, 10_000, 10_000), DW, DH, null).zoom, MIN_ZOOM);
+});
+
+test("a phone shows the whole diagram when it reads at 0.9x or better", () => {
+  const small = box(0, 0, 300, 200);
+  assert.deepEqual(planPhoneCamera(small, box(0, 0, 100, 100), PW, PH, null), planCamera(small, PW, PH, null));
+});
+
+test("a phone zooms in to the readable zoom on the step, centred on it", () => {
+  const huge = box(0, 0, 3000, 1000);
+  const focus = box(1000, 400, 1100, 500);
+  const p = planPhoneCamera(huge, focus, PW, PH, null);
+  assert.ok(p.zoom >= READABLE_ZOOM - 1e-6);
+  assert.ok(Math.abs(p.x + p.w / 2 - 1050) < 1e-6);
+  assert.ok(Math.abs(p.y + p.h / 2 - 450) < 1e-6);
+});
+
+test("a phone frame near the edge of the diagram stays inside it (with the margin)", () => {
+  const huge = box(0, 0, 3000, 1000);
+  const p = planPhoneCamera(huge, box(0, 0, 100, 100), PW, PH, null);
+  assert.ok(p.x >= -10 / p.zoom - 1e-9);
+  assert.ok(p.y >= -10 / p.zoom - 1e-9);
+});
+
+test("panCamera moves the frame and clamps it to the diagram", () => {
+  const huge = box(0, 0, 3000, 1000);
+  const p = planPhoneCamera(huge, box(1000, 400, 1100, 500), PW, PH, null);
+  const right = panCamera(p, huge, 1e6, 0, PW);
+  assert.ok(Math.abs(right.x + right.w - (3000 + 10 / p.zoom)) < 1e-6);
+  const back = panCamera(p, huge, -1e6, 0, PW);
+  assert.ok(Math.abs(back.x + 10 / p.zoom) < 1e-6);
+  const nudged = panCamera(p, huge, 5, 0, PW);
+  assert.ok(Math.abs(nudged.x - (p.x + 5)) < 1e-9);
+});
 
 test("a lone small model is capped at 1.6x, not blown up", () => {
   const p = planCamera(box(-60, -80, 60, 20), W, H, null);

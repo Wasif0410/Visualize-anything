@@ -34,7 +34,10 @@ export interface SceneLayout {
   labels: PlacedLabel[];
   /** Link labels that had no clear spot and were left out. */
   droppedLabels: string[];
+  /** Everything visible, which the camera frames on a desktop and fits on a phone when it can. */
   box: Rect;
+  /** What the step is about (on a phone the camera zooms in here). See `focusBox` below. */
+  focusBox: Rect;
 }
 
 export const CH = 0.6; // JetBrains Mono advance width per unit of font size
@@ -159,7 +162,16 @@ export function layoutScene(lesson: Lesson, state: SceneState, fresh: Set<string
   for (const z of zones) for (const p of zoneCorners(z)) add({ x0: p.x, x1: p.x, y0: p.y, y1: p.y });
   const box = Number.isFinite(b.x0) ? b : { x0: -200, y0: -120, x1: 200, y1: 120 };
 
-  return { solids, zones, edges, labels, droppedLabels, box };
+  /* ---------------------------------------------- what the step is about: focused ids, else the newly shown ones */
+  const focusIds = state.focus.size > 0 ? state.focus : fresh;
+  const fb = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  const fadd = (r: Rect) => { fb.x0 = Math.min(fb.x0, r.x0); fb.y0 = Math.min(fb.y0, r.y0); fb.x1 = Math.max(fb.x1, r.x1); fb.y1 = Math.max(fb.y1, r.y1); };
+  for (const n of solids) if (focusIds.has(n.id)) fadd(modelRect(n));
+  for (const l of labels) if (focusIds.has(l.id)) fadd({ x0: l.x - l.w / 2, x1: l.x + l.w / 2, y0: l.y, y1: l.y + PILL_H + 2 });
+  for (const e of edges) if (focusIds.has(e.id)) for (const p of screenRoute(e.id)) fadd({ x0: p.x, x1: p.x, y0: p.y, y1: p.y });
+  const focusBox = Number.isFinite(fb.x0) ? fb : box;
+
+  return { solids, zones, edges, labels, droppedLabels, box, focusBox };
 }
 
 /* ------------------------------------------------------------ geometry helpers */

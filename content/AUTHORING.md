@@ -126,7 +126,7 @@ These are the design rules that matter for lessons (the full design, for buildin
 ```sh
 npm run validate   # must print 0 error(s)
 npm run check      # TypeScript
-npm run layout     # every step at desktop and phone size: no lines through models, no labels on top of each other, nothing cut off
+npm run layout     # every step at desktop and phone size: no lines through models, no labels on top of each other, nothing cut off on desktop, labels at least 9px on a phone (phones zoom in and pan)
 npm run numbers    # every written sum adds up; lists numbers not found in FACTS.md, app-model.json or the plan
 ```
 

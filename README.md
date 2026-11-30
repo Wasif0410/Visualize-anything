@@ -90,7 +90,7 @@ A process, a product, a business, a concept: it researches the topic and tells i
 - **Plain words, with the detail one click away.** An optional "Under the hood" panel holds the exact code and the maths for engineers.
 - **One idea per step.** Nothing appears all at once.
 - **Clean by design.** Lines never cross through things, labels never cover them, and the view stays steady.
-- **Everything is drawn in code.** 25 hand-made models, no image files, light and dark themes. Best on a laptop; on a phone, pinch to zoom into the diagram.
+- **Everything is drawn in code.** 25 hand-made models, no image files, light and dark themes. Works on a phone too: the diagram zooms in on each step so labels stay readable (at least 9px), swipe to look around, or tap Fit to see it all.
 - **Checked before you see it.** Every lesson is validated, every quoted line of code is checked against your repo, and every written sum is recomputed.
 
 ## Try it locally

@@ -38,6 +38,7 @@ export function ErrorsHome() {
   const reducedMotion = useReducedMotion();
   const [selectedId, setSelectedId] = useState<string>();
   const [playing, setPlaying] = useState(true);
+  const [fit, setFit] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
   const scene = useMemo(() => appScene(model), [model]);
@@ -115,6 +116,9 @@ export function ErrorsHome() {
               <button className="ctrl-btn" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause the traffic animation" : "Play the traffic animation"}>
                 {playing ? <PauseGlyph /> : <PlayGlyph />}<span aria-hidden="true">{playing ? "Pause" : "Play"}</span>
               </button>
+              <button className="ctrl-btn ctrl-btn--fit" onClick={() => setFit((f) => !f)} title="Show the whole diagram" aria-pressed={fit}>
+                <Icon name="layers" size={13} /><span>{fit ? "Zoom" : "Fit"}</span>
+              </button>
             </div>
           </div>
           <div className="scene-box">
@@ -127,6 +131,7 @@ export function ErrorsHome() {
               reducedMotion={reducedMotion}
               onNodeClick={select}
               selected={selected?.id}
+              fit={fit}
             />
           </div>
         </div>

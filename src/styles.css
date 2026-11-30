@@ -214,6 +214,8 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1.5px 0 var(--ink-2);
 }
 .ctrl-btn:active { transform: translateY(1px); box-shadow: none; }
+/* The Fit button only exists on phones (see the 640px block): desktop always shows the whole diagram. */
+.ctrl-btn--fit { display: none; }
 .scene-box { position: relative; flex: 1; min-height: 0; margin: 0 12px; }
 .legend { display: flex; gap: 14px; padding: 7px 14px 10px; flex: none; font-size: 11px; line-height: 13px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -383,6 +385,9 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border
   .metric { min-width: 0; padding: 4px 7px; }
   .metric__value { font-size: 11.5px; }
   .ctrl-btn span { display: none; }
+  .ctrl-btn--fit { display: inline-flex; }
+  /* Vertical scrolling stays with the page; a horizontal swipe pans the phone's zoomed-in diagram. */
+  .scene-wrap { touch-action: pan-y pinch-zoom; cursor: grab; }
   .legend { display: none; }
   .keys { display: none; }
 }
