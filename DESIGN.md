@@ -2,11 +2,13 @@
 
 The rules that make these tours look and read well. They came from real review rounds: earlier versions were rejected until each rule below was met. Treat them as requirements, not suggestions.
 
+The reference throughout is [Designed to Scale](https://designed-to-scale.vercel.app/), the interactive system design course by Dilum Sanjaya ([@DilumSanjaya](https://x.com/DilumSanjaya)). Its isometric style is his work; the measurements below were taken from it, and the code that draws it here is our own.
+
 ---
 
 ## 1. The non-negotiables
 
-1. **Copy a reference you can inspect, down to the numbers.** Quality only arrived once the style stopped being invented. The reference (a polished isometric lesson site) was opened in the browser, its SVG was inspected, and every layer, colour, blur and stroke width was written down (§3). Inventing a style produced "terrible". Switching to three.js produced worse models. Plain SVG copying a real reference worked.
+1. **Copy a reference you can inspect, down to the numbers.** Quality only arrived once the style stopped being invented. The reference ([Designed to Scale](https://designed-to-scale.vercel.app/) by Dilum Sanjaya) was opened in the browser, its SVG was inspected, and every layer, colour, blur and stroke width was written down (§3). Inventing a style produced "terrible". Switching to three.js produced worse models. Plain SVG copying a real reference worked.
 2. **Everything shown stays in view.** The camera frames *all* visible pieces as large as fits, and glides when a piece is added. It never zooms onto one item. Exactly like the reference (`src/svg/camera.ts`): a 16 px margin, at most 1.6×, the zoom snapped down to 0.05 steps, and the frame **held still** between steps while the new content still fits, so models keep their size as pieces appear.
    The metrics and controls sit above the canvas and the legend below it, so nothing is drawn under them.
 3. **Select by dimming, not by hiding.** Focused items stay at full strength, the rest fade to about 25%, and a soft plate sits under the focused model.
