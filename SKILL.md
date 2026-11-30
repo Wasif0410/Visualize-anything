@@ -73,7 +73,7 @@ Then run `npm run validate`, `npm run layout` and `npm run numbers` in <tour> an
 ## 4. Verify (code only)
 
 In the tour folder:
-1. `npm run verify`: type check; the lesson rules (depth shape, levels, limits); every fact sourced; every finding has its lesson; the layout of every step at desktop and phone size (`npm run layout`); every written sum (`npm run numbers`); unit tests; the builds. All must pass. Layout warnings: show fewer models at once or move them closer (on a phone, a step's focus wider than the screen only means readers swipe to see it).
+1. `npm run verify`: type check; the lesson rules (depth shape, levels, limits); every fact sourced; every finding has its lesson; the layout of every step at desktop and phone size (`npm run layout`); every written sum (`npm run numbers`); unit tests; the builds. All must pass. Layout warnings: show fewer models at once or move them closer.
 2. Code: `TOUR_REPO_DIR=<path to the repo> npm test` proves every quoted snippet matches the repo line for line, and every `file:line` a lesson names exists.
 3. **Check the facts. Don't skip this:** in past runs it is where the remaining mistakes were, and code can't catch them.
    - Each number `npm run numbers` lists as not in the sources: find it in the plan's working, or fix or remove it.

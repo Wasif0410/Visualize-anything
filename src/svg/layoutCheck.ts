@@ -14,7 +14,7 @@ import { edgeArrows, EDGE_FONT, layoutScene, NODE_FONT, type Rect, type SceneSta
  * - desktop: a step that doesn't fit the canvas, so part of it is cut off (error)
  * - desktop: labels shrinking smaller than in any of the template's samples, because a step shows too much (warning)
  * - phone: labels smaller than MIN_PHONE_TEXT px at the zoom the phone camera chooses (error)
- * - phone: the step's focus wider than the screen at readable size, so readers must swipe (warning)
+ * - phone: steps whose focus is bigger than the screen at readable size, so readers swipe (counted, not listed)
  * Phones do not fit the whole diagram: they zoom in on the step and pan, so a diagram larger than
  * the phone screen is not a problem by itself.
  */
@@ -59,12 +59,12 @@ export function segmentHits(p: { x: number; y: number }, q: { x: number; y: numb
   return t1 - t0 > 1e-6;
 }
 
-export function checkScene(lesson: Lesson, steps: StepInput[], canvas: Record<Size, { w: number; h: number }> = CANVAS): { problems: Problem[]; hiddenLabels: number } {
+export function checkScene(lesson: Lesson, steps: StepInput[], canvas: Record<Size, { w: number; h: number }> = CANVAS): { problems: Problem[]; hiddenLabels: number; swipeSteps: number } {
   const routes = routeLesson(lesson);
   const arrows = edgeArrows(lesson);
   const cams: Record<Size, CameraPlan | null> = { desktop: null, phone: null };
   const problems: Problem[] = [];
-  let hiddenLabels = 0;
+  let hiddenLabels = 0, swipeSteps = 0;
   steps.forEach(({ state, fresh }, i) => {
     const L = layoutScene(lesson, state, fresh, routes, arrows);
     const add = (size: Size | "-", text: string, error = true) => problems.push({ step: i + 1, size, text, error });
@@ -108,8 +108,9 @@ export function checkScene(lesson: Lesson, steps: StepInput[], canvas: Record<Si
       const px = Math.min(NODE_FONT, EDGE_FONT) * cam.zoom;
       if (px < MIN_PHONE_TEXT) add("phone", `labels are ${px.toFixed(1)}px on a phone, below ${MIN_PHONE_TEXT}px`);
       const fw = (L.focusBox.x1 - L.focusBox.x0) * cam.zoom, fh = (L.focusBox.y1 - L.focusBox.y0) * cam.zoom;
-      if (fw > w - 2 * m + 2 || fh > h - 2 * m + 2) add("phone", "on a phone the step's focus is wider than the screen at readable size, so readers swipe to see it; focus fewer models", false);
+      // Normal for a zoomed-in phone view (most tours have some): counted for the summary, not listed.
+      if (fw > w - 2 * m + 2 || fh > h - 2 * m + 2) swipeSteps++;
     }
   });
-  return { problems, hiddenLabels };
+  return { problems, hiddenLabels, swipeSteps };
 }
