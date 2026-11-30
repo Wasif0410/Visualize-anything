@@ -54,7 +54,7 @@ Then, in any project:
 - **Claude Code.** A planner subagent reads your code and plans the tour, and the lessons are written from that plan.
 - **Your repo is only read.** The tour is written to a new folder next to it (`../<name>-tour`).
 - **Time and cost, your pick.** Before it starts, the skill counts your code and asks which plan to use, with an estimate for each:
-  - **Balanced** (recommended): Opus plans, Sonnet writes. A small Next.js app took about 15 minutes and $6 at API prices.
+  - **Balanced** (recommended): Opus plans, Sonnet writes. At API prices, a tiny Next.js app took about 15 minutes and $6, and a 3,000-line Next.js site about 27 minutes and $9.
   - **Budget**: Opus plans, Haiku writes. About $4, the same findings, but more factual slips in the lessons.
   - **No Opus**: Sonnet does both.
 

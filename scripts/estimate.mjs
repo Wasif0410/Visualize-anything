@@ -61,11 +61,16 @@ export function countLines(repo) {
 
 /**
  * Size factor: the plan and the evidence grow with the code, the lessons much less (a tour stays
- * around 15 lessons), so cost grows slowly: 1× at ShopFast's size, about 1.5× at 8×, 2× at 64× (about 6,000 lines), 2.5× at 50,000,
- * capped at 3×. Overview tours have fewer, shorter lessons: about 0.6×.
+ * around 15 lessons), so cost grows slowly. Calibrated on two measured balanced runs:
+ *   ShopFast,       ~100 lines: $6.07, 14 min (1×)
+ *   wasif-portfolio, 3,009 lines: $8.92, 27 min (cost 1.5×, time 1.8×)
+ * Time grows faster than cost: bigger repos mean more fixing turns, which are slow but cheap
+ * (cached context). Cost: 1 + log2(lines/100)/10; time: 1 + log2(lines/100)/6; both capped.
+ * Overview tours have fewer, shorter lessons: about 0.6× (not measured yet).
  */
-export function factor(lines, depth) {
-  const size = lines ? Math.min(3, Math.max(1, 1 + Math.log2(lines / BASE_LINES) / 6)) : 1;
+export function factor(lines, depth, kind = "cost") {
+  const slope = kind === "time" ? 6 : 10;
+  const size = lines ? Math.min(3, Math.max(1, 1 + Math.log2(lines / BASE_LINES) / slope)) : 1;
   return size * (depth === "overview" ? 0.6 : 1);
 }
 
@@ -78,11 +83,11 @@ if (/estimate\.mjs$/.test(process.argv[1] ?? "")) {
   const general = process.argv.includes("--general");
   const repo = general ? null : resolve(process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : ".");
   const size = repo ? countLines(repo) : null;
-  const f = factor(size?.lines ?? 0, depth);
-  console.log(size ? `size: ${size.lines.toLocaleString("en-US")} source lines in ${size.files} files (ShopFast, the measured run, is about ${BASE_LINES})` : "size: a general topic (no repo)");
+  const f = factor(size?.lines ?? 0, depth), ft = factor(size?.lines ?? 0, depth, "time");
+  console.log(size ? `size: ${size.lines.toLocaleString("en-US")} source lines in ${size.files} files (measured runs: about 100 and 3,000)` : "size: a general topic (no repo)");
   for (const p of PLANS) {
-    const lo = Math.round(p.minutes * f * 0.8), hi = Math.round(p.minutes * f * 1.3);
+    const lo = Math.round(p.minutes * ft * 0.8), hi = Math.round(p.minutes * ft * 1.3);
     console.log(`${p.id}: ${p.label} · planner ${p.planner}, writers ${p.writers} · about ${range(p.cost * f)} at API prices, ${lo}–${hi} min · ${p.note}${p.measured ? "" : " (not measured yet)"}`);
   }
-  console.log("These are estimates from a few measured runs. On a Claude subscription a run counts toward your usage limits instead; the dollar figures show how big it is. Repos much bigger than ShopFast have not been measured yet.");
+  console.log("These are estimates from two measured runs (about 100 and 3,000 source lines). On a Claude subscription a run counts toward your usage limits instead; the dollar figures show how big it is. Repos much bigger than 3,000 lines have not been measured yet.");
 }
