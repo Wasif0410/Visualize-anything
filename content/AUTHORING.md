@@ -1,13 +1,20 @@
 # Writing a lesson
 
-Every lesson is one TypeScript file in `src/content/lessons/<id>.ts` that exports `lesson` (type `Lesson` from `src/types.ts`). The engine draws it; you only write data. Then add the id to `src/content/chapters.ts`.
+Every lesson is one TypeScript file that exports `lesson` (type `Lesson` from `src/types.ts`). The engine draws it; you only write data. Lessons live in one folder per profile and mode, each with a `chapters.ts` that lists the order:
 
-**Copy the structure and tone of `src/content/lessons/big-picture.ts`**, the reference lesson. `inside-the-app.ts` shows the hub layout; `how-code-ships.ts` shows a loop.
+| Profile | Folder |
+|---|---|
+| general | `src/content/general/learn/` |
+| code | `src/content/code/learn/`, `src/content/code/errors/`, `src/content/code/improve/` |
+
+Create the file, add its id to that folder's `chapters.ts`, run `npm run validate`.
+
+**Copy the structure and tone of `src/content/general/learn/big-picture.ts`**, the reference lesson. `inside-the-app.ts` shows the hub layout; `how-code-ships.ts` shows a loop.
 
 ## Audience and tone
 - Write for **non-technical readers and engineers at once**. A smart non-engineer should follow every step. Give engineers the precise term in **bold** or `code`, and explain it in the same sentence the first time ("a **webhook**: a message a partner sends us when something changes").
 - Plain English, short sentences, active voice. **One idea per step.**
-- **Facts only from `content/FACTS.md`.** If it isn't there, don't state it.
+- **Facts only from `content/FACTS.md`** (general profile) **or from the code itself, with file and line** (code profile). If you can't point to it, don't state it.
 - Never present planned work as live. Use the tag `planned` and say "planned" / "will".
 - No secrets, keys, internal hostnames or people's emails.
 
@@ -54,6 +61,8 @@ Open with the **problem** (tag `problem`). Each step then adds **one** piece tha
 - `flows`: dots on an edge. `kind`: `request`, `response` (usually `dir: "back"`), `secure`, `event`. `count` 1–3, `speed` in seconds per trip (1.5–2.8).
 - `badges`: a short pill on a node or edge (at most 14 chars), replaced each step.
 - `metrics`: values for the slots in `lesson.metrics` (at most 16 chars); they persist until changed.
+- `status`: node health at this step, `ok` / `warning` / `critical`, or `missing` to draw a faded ghost box (a piece that doesn't exist yet). Persists until changed; a node can also start with `status`.
+- `findingId` (code profile, on a step or the whole lesson): the finding from `app-model.json` this is about. Its card, with **Fix prompt**, shows beside the lesson.
 - `callout`: `key` (the main idea), `good` (good to know), `watch` (a caution).
 - `changes`: "What changed" bullets.
 - `ticks`: indexes into `learn` covered by this step.

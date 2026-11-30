@@ -2,10 +2,11 @@
  * Content checks for every lesson, in both profiles. Run: npm run validate
  * Fails (exit 1) on broken references, overlaps, overlong text and banned wording.
  */
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Chapter, Lesson } from "../src/types";
+import type { AppModel } from "../src/code/model/types";
 import { validateLesson, viewAt } from "../src/lib/lessonState";
 import { arrange, GAP } from "../src/lib/arrange";
 import { faceLabelled, footprint, modelFor } from "../src/lib/modelKind";
@@ -39,6 +40,29 @@ for (const folder of FOLDERS) {
   for (const c of chapters) for (const id of c.lessons) {
     chapterIds.add(id);
     if (!here.has(id)) problems.push(`${folder}/chapters.ts: lists "${id}" but there is no ${folder}/${id}.ts`);
+  }
+}
+
+// The code profile's analysis: every reference resolves, and errors and warnings point at the code.
+const modelFile = join(import.meta.dirname, "..", "src", "code", "model", "data", "app-model.json");
+if (existsSync(modelFile)) {
+  const m = JSON.parse(readFileSync(modelFile, "utf8")) as AppModel;
+  const nodes = new Set(m.nodes.map((n) => n.id)), fixes = new Set(m.fixes.map((f) => f.id)), findings = new Set(m.findings.map((f) => f.id));
+  const where = "app-model.json";
+  for (const e of m.edges) {
+    if (!nodes.has(e.from) || !nodes.has(e.to)) problems.push(`${where}: edge ${e.id} joins unknown node(s) ${e.from} → ${e.to}`);
+    if (!(e.latencyMs >= 0) || !(e.callsPerRequest >= 1)) problems.push(`${where}: edge ${e.id} needs latencyMs ≥ 0 and callsPerRequest ≥ 1`);
+  }
+  for (const n of m.nodes) if (n.health !== "missing" && n.files.length === 0 && n.kind !== "client" && n.kind !== "external") warn.push(`${where}: node ${n.id} cites no files`);
+  for (const f of m.findings) {
+    if (!nodes.has(f.nodeId)) problems.push(`${where}: finding ${f.id} is on unknown node ${f.nodeId}`);
+    if (f.fixId && !fixes.has(f.fixId)) problems.push(`${where}: finding ${f.id} names unknown fix ${f.fixId}`);
+    if (f.type !== "improvement" && !f.evidence) problems.push(`${where}: ${f.type} ${f.id} needs evidence (file, line, snippet)`);
+    if (!f.lesson.howToFix.trim()) problems.push(`${where}: finding ${f.id} needs lesson.howToFix (the fix prompt is built from it)`);
+  }
+  for (const x of m.fixes) {
+    if (!findings.has(x.findingId)) problems.push(`${where}: fix ${x.id} is for unknown finding ${x.findingId}`);
+    for (const p of x.after.nodes ?? []) if (!nodes.has(p.id)) problems.push(`${where}: fix ${x.id} patches unknown node ${p.id}`);
   }
 }
 

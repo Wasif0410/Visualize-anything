@@ -7,7 +7,8 @@ The rules that make these tours look and read well. They came from real review r
 ## 1. The non-negotiables
 
 1. **Copy a reference you can inspect, down to the numbers.** Quality only arrived once the style stopped being invented. The reference (a polished isometric lesson site) was opened in the browser, its SVG was inspected, and every layer, colour, blur and stroke width was written down (§3). Inventing a style produced "terrible". Switching to three.js produced worse models. Plain SVG copying a real reference worked.
-2. **Everything shown stays in view.** The camera frames *all* visible pieces as large as fits, and glides when a piece is added. It never zooms onto one item.
+2. **Everything shown stays in view.** The camera frames *all* visible pieces as large as fits, and glides when a piece is added. It never zooms onto one item. Exactly like the reference (`src/svg/camera.ts`): a 16 px margin, at most 1.6×, the zoom snapped down to 0.05 steps, and the frame **held still** between steps while the new content still fits, so models keep their size as pieces appear.
+   The metrics and controls sit above the canvas and the legend below it, so nothing is drawn under them.
 3. **Select by dimming, not by hiding.** Focused items stay at full strength, the rest fade to about 25%, and a soft plate sits under the focused model.
 4. **One new thing per step.** Each step adds at most one new model (plus its links) and explains only that. `npm run validate` enforces it.
 5. **Scale it big.** A diagram that's easy to see beats one that shows everything small. Drop empty rows and columns so the camera can zoom in.

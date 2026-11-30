@@ -1,0 +1,50 @@
+# Profile: code (a tour of a codebase)
+
+For a GitHub repo or a folder of source code. Output: three tabs.
+- **Learn**: how the app works, one lesson per important part, with the files it lives in.
+- **Errors**: a health check of the whole app on one map, coloured by what's wrong, every error and warning pointing at `file:line`.
+- **Improve**: a load lab (drag the user count, watch the bottleneck turn red) and what a production app has that this one doesn't yet (cache, CI, staging, monitoring), drawn as ghost boxes.
+
+Every finding gets **Fix prompt** (a popup with a prompt the user pastes into their own AI agent; built automatically by `src/code/model/fixPrompt.ts`) and, when the fix can be modelled, **Preview on map**. Nothing is ever pushed or opened for the user.
+
+Sample to copy the shape from: `src/code/model/data/app-model.json` and `src/content/code/` (ShopFast, a small Next.js shop with deliberate flaws; its source is in `test/fixtures/shopfast-demo/`).
+
+## 1. Read the repo
+
+Clone it next to the tour folder (or use the open workspace). Read the README, the package manifests, the entry points, the routes or handlers, the data layer, the config and the CI files. Find:
+- **Parts**: what the user's browser runs, the server(s), databases, caches, queues, file storage, outside services (payments, email, auth providers), CI, staging, monitoring.
+- **Flows**: who calls whom, on which path, and how often per request (a loop of queries is `callsPerRequest: N`).
+- **Problems**, with the exact lines: secrets in code, N+1 queries, missing error handling, missing auth checks, unbounded queries, no input validation, no tests or CI, no monitoring.
+
+Only report what you can point to. A finding without a line you have actually read is a guess: leave it out.
+
+## 2. Write `src/code/model/data/app-model.json`
+
+The schema is `AppModel` in `src/code/model/types.ts`. Replace the sample entirely.
+
+- `repo`: `url`, `name`, `branch`, `analyzedAt` (ISO date). Remove `sample: true`.
+- `overview`: two or three plain sentences about what the app is and its biggest risks.
+- `nodes`: one per part. `kind` is one of `client server database cache queue external storage cdn ci staging monitoring`. `files` lists where it lives. `health` is `ok`, `warning` or `critical` from what you found, or **`missing`** for a production piece the app doesn't have (a ghost box; `files: []`). `capacityRps` is a rough requests-per-second limit (see below). `description` is 1 to 3 plain sentences.
+- `edges`: `from → to` with a short `label`, `latencyMs` per call, `callsPerRequest` (1 unless it loops), and `mainPath: true` for calls a page load waits on.
+- `findings`: `type` is `error`, `warning` or `improvement`. Errors and warnings **need** `evidence` (`file`, 1-based `line`, `snippet` copied exactly from that line onward). `lesson.whatItIs` / `whyItMatters` / `howToFix` are plain English. **`howToFix` feeds the fix prompt, so make it specific** (what to change, where, and how to tell it worked). Add `impact` only when the simulation backs it.
+- `fixes`: for findings whose effect can be shown on the map. `filesChanged`, a one-line `summary`, and `after`: a patch (`nodes`, `edges`, `addNodes`, `addEdges`) describing the app once fixed, e.g. the ghost cache becomes `ok` and the loop's `callsPerRequest` drops to 1.
+- `score`: 0 to 100 per area; keep it honest and explain it in a lesson if you show it.
+
+**The numbers are estimates and the UI says so.** The load formula is documented at the top of `src/code/model/simulate.ts` (10% of users active at once, a simple queueing curve). Use defensible round numbers: a small managed Postgres might handle ~1,000 simple queries/s, a single Node server ~2,000 req/s, a CDN effectively unlimited. Prefer being roughly right and labelled over precise-looking guesses.
+
+The Errors and Improve maps are drawn automatically from this file (`src/code/model/toScene.ts`). You don't place anything by hand.
+
+## 3. Write the lessons
+
+Folders: `src/content/code/learn/`, `errors/`, `improve/`, each with its own `chapters.ts`. Lesson ids must be unique across all three.
+- **Learn**: start with the whole app (the hub layout: the server as the big box in the middle), then one lesson per important path (a page load, sign-in, checkout, the data layer). Name the files in the text.
+- **Errors**: one lesson per error or warning. Set `findingId` on the lesson (and on steps about it) so the finding card, with its Fix prompt, shows beside the lesson. Walk through what happens, where the line is, why it matters, how to fix it.
+- **Improve**: one lesson per missing production piece (draw it with `status: "missing"`, then turn it `ok` in the step that explains the fix).
+
+Text rules and limits: [../content/AUTHORING.md](../content/AUTHORING.md).
+
+## 4. Check the evidence
+
+`npm run validate` checks that the model's references resolve and that errors and warnings have evidence. `TOUR_REPO_DIR=<path to the repo> npm test` checks every snippet against the real file, line for line. Fix every mismatch; never edit a snippet to "almost" match.
+
+Then go back to SKILL.md step 3 and verify the rest.
