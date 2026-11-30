@@ -4,7 +4,8 @@
     "url": "https://github.com/Wasif0410/shopfast-demo",
     "name": "shopfast-demo",
     "branch": "main",
-    "analyzedAt": "2026-11-28T12:00:00-05:00"
+    "analyzedAt": "2026-11-28T12:00:00-05:00",
+    "sample": true
   },
   "overview": "Your app is a small online shop built with Next.js, using Supabase Postgres for products and prices and Stripe for payments. It works well for a handful of visitors, but the product page asks the database once per product, a secret key is in browser code, and there are no automatic tests, cache, staging or monitoring yet.",
   "nodes": [
@@ -270,7 +271,6 @@
         "app/api/products/route.ts",
         "lib/cache.ts"
       ],
-      "status": "available",
       "after": {
         "nodes": [
           {
@@ -311,7 +311,6 @@
         ".env.example",
         ".gitignore"
       ],
-      "status": "available",
       "after": {
         "nodes": [
           {
@@ -329,7 +328,6 @@
       "filesChanged": [
         ".github/workflows/ci.yml"
       ],
-      "status": "available",
       "after": {
         "nodes": [
           {
@@ -350,7 +348,6 @@
       "filesChanged": [
         "app/api/checkout/route.ts"
       ],
-      "status": "available",
       "after": {
         "nodes": [
           {

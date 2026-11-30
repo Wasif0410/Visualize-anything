@@ -120,7 +120,7 @@ export const lesson: Lesson = {
       title: "The CI box becomes real",
       tag: "solution",
       body: [
-        "Apply the fix and Blueprint opens a pull request that adds `.github/workflows/ci.yml`. From then on, every pull request runs the four checks.",
+        "**Fix prompt** asks your agent to add `.github/workflows/ci.yml`. From then on, every pull request runs the four checks.",
       ],
       changes: ["Added `.github/workflows/ci.yml`", "Changes reach the live app only through a green pull request"],
       remove: ["e-dev-server"],

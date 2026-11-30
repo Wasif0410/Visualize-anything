@@ -7,6 +7,7 @@ import { formatMs, formatUsers, healthFor, simulate } from "../src/code/model/si
 import { applyFixPatch, withFixes } from "../src/code/model/applyFix";
 import { errorStatus, findingsOf, isResolved, openCounts } from "../src/code/model/derive";
 import { appScene, layout } from "../src/code/model/toScene";
+import { buildFixPrompt } from "../src/code/model/fixPrompt";
 import { validateLesson } from "../src/lib/lessonState";
 
 const model = JSON.parse(readFileSync(join(import.meta.dirname, "../src/code/model/data/app-model.json"), "utf8")) as AppModel;
@@ -90,19 +91,19 @@ test("errorStatus: open errors are critical, warnings amber, fixed nodes ok, gho
   assert.equal(open.client, "critical");
   assert.equal(open.server, "warning");
   assert.equal(open["ghost-ci"], "missing");
-  const fixed = errorStatus(model, { "fix-env": "pr_open", "fix-cache": "merged" });
+  const fixed = errorStatus(model, { "fix-env": "previewing", "fix-cache": "previewing" });
   assert.equal(fixed.client, "ok");
   assert.equal(fixed.db, "ok");
   assert.equal(fixed.server, "warning");
-  const allClear = errorStatus(model, { "fix-env": "pr_open", "fix-cache": "pr_open", "fix-checkout": "pr_open" });
+  const allClear = errorStatus(model, { "fix-env": "previewing", "fix-cache": "previewing", "fix-checkout": "previewing" });
   assert.equal(allClear.server, "ok");
-  assert.deepEqual(openCounts(model, { "fix-env": "pr_open", "fix-cache": "pr_open", "fix-checkout": "pr_open" }), { errors: 0, warnings: 0, improvements: 3 });
+  assert.deepEqual(openCounts(model, { "fix-env": "previewing", "fix-cache": "previewing", "fix-checkout": "previewing" }), { errors: 0, warnings: 0, improvements: 3 });
 });
 
 test("findingsOf sorts open before resolved, then by severity; openCounts counts open only", () => {
-  const errs = findingsOf(model, ["error", "warning"], { "fix-env": "pr_open" });
+  const errs = findingsOf(model, ["error", "warning"], { "fix-env": "previewing" });
   assert.deepEqual(errs.map((f) => f.id), ["f-n-plus-one", "f-checkout-errors", "f-exposed-key"]);
-  assert.ok(isResolved(errs[2], { "fix-env": "pr_open" }));
+  assert.ok(isResolved(errs[2], { "fix-env": "previewing" }));
   assert.deepEqual(openCounts(model, {}), { errors: 2, warnings: 1, improvements: 4 });
 });
 
@@ -127,4 +128,28 @@ test("every finding's evidence matches the sample codebase line for line", () =>
     snippet.forEach((s, i) => assert.equal(lines[f.evidence!.line - 1 + i], s, `${f.id}: ${f.evidence!.file}:${f.evidence!.line + i}`));
   }
   for (const n of model.nodes) for (const file of n.files) assert.doesNotThrow(() => readFileSync(join(root, file)), `${n.id} cites missing ${file}`);
+});
+
+test("buildFixPrompt: every finding gets a prompt with the repo, the problem, where it is and how to check it", () => {
+  for (const f of model.findings) {
+    const fix = model.fixes.find((x) => x.id === f.fixId);
+    const p = buildFixPrompt(model, f, fix);
+    assert.ok(p.includes(model.repo.url), `${f.id}: names the repo`);
+    assert.ok(p.includes(f.title), `${f.id}: names the problem`);
+    assert.ok(p.includes(f.lesson.whyItMatters), `${f.id}: says why it matters`);
+    assert.ok(p.includes("## Check it worked"), `${f.id}: says how to check`);
+    assert.ok(p.includes("Don't push or open the pull request until I say so."), `${f.id}: leaves the PR to the user`);
+    if (f.evidence) {
+      assert.ok(p.includes(`\`${f.evidence.file}:${f.evidence.line}\``), `${f.id}: points at file:line`);
+      assert.ok(p.includes(f.evidence.snippet), `${f.id}: quotes the code`);
+    }
+    for (const file of fix?.filesChanged ?? []) assert.ok(p.includes(`\`${file}\``), `${f.id}: lists ${file}`);
+  }
+});
+
+test("buildFixPrompt: with a fix it states the change and the estimated impact", () => {
+  const f = model.findings.find((x) => x.id === "f-n-plus-one")!;
+  const p = buildFixPrompt(model, f, fix(f.fixId!));
+  assert.ok(p.includes(fix(f.fixId!).summary));
+  assert.ok(p.includes(formatMs(f.impact!.before)) && p.includes(formatMs(f.impact!.after)));
 });

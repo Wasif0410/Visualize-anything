@@ -127,7 +127,7 @@ export const lesson: Lesson = {
         "Move the secret key into `.env`, read only on the server. The browser gets the public **anon key** instead.",
         "The copied key is now just a public key. The secret one never leaves your server.",
       ],
-      callout: { kind: "good", title: "Apply fix", text: "Blueprint opens a pull request that changes `lib/supabase.ts` and `.gitignore`, and adds `.env.example`." },
+      callout: { kind: "good", title: "Fix prompt", text: "The prompt asks your agent to change `lib/supabase.ts` and `.gitignore`, and to add `.env.example`." },
       changes: ["Secret key moved to `.env` (server only)", "Browser uses the public anon key"],
       remove: ["e-attacker-db"],
       focus: ["client", "server", "db", "e-client-db", "e-server-db"],
@@ -146,7 +146,7 @@ export const lesson: Lesson = {
       tag: "overview",
       body: [
         "Browser code is public. `lib/supabase.ts:5` put a secret key there, so anyone could copy it and reach all your data.",
-        "Keep secrets in `.env` on the server and use the public key in the browser. Apply fix opens the pull request.",
+        "Keep secrets in `.env` on the server and use the public key in the browser. **Fix prompt** hands this to your agent.",
       ],
       flows: [
         { edge: "e-client-db", kind: "event", count: 1, speed: 2.4 },

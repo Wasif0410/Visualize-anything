@@ -124,7 +124,7 @@ export const lesson: Lesson = {
       tag: "solution",
       body: [
         "Wrap the Stripe call in **try/catch**. On failure, return a clear error the page can show, and log it so you can see it.",
-        "The customer gets a message and can try again. Press **Apply fix** and Blueprint opens a pull request with this change.",
+        "The customer gets a message and can try again. Press **Fix prompt** and paste it into your AI agent: it makes this change for you to review.",
       ],
       changes: ["try/catch around the Stripe call", "Clear error returned to the page, failure logged"],
       focus: ["client", "server", "stripe", "e-client-server", "e-server-stripe"],

@@ -1,8 +1,8 @@
 import type { NodeStatus } from "../../types";
 import type { AppModel, Finding, FindingType, FixStatus } from "./types";
 
-/** A fix counts as in once its pull request is open (the map shows the after-state). */
-export const isApplied = (s: FixStatus | undefined) => s === "pr_open" || s === "merged";
+/** A fix counts as in while it is previewed: the map shows the after-state. */
+export const isApplied = (s: FixStatus | undefined) => s === "previewing";
 
 /** A finding is resolved once the fix that addresses it is in. */
 export function isResolved(f: Finding, fixStatus: Readonly<Record<string, FixStatus>>): boolean {

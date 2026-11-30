@@ -123,7 +123,7 @@ export const lesson: Lesson = {
       tag: "solution",
       body: [
         "With monitoring in place, the checkout failure shows up on a dashboard with its file and line, and the team gets an alert.",
-        "Blueprint can't apply this one for you yet. The finding card beside the lesson lists the steps.",
+        "There's no map preview for this one. **Fix prompt** on the card beside the lesson gives your agent the steps.",
       ],
       changes: ["Errors and slow requests are recorded", "The team gets an alert instead of a complaint"],
       remove: ["e-client-dev"],
