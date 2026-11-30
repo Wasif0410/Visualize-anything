@@ -1,11 +1,31 @@
-# /visualize-anything
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img alt="/visualize-anything" src="docs/assets/logo-light.svg" width="460">
+  </picture>
+</p>
 
-An agent skill that turns **anything** into an interactive, step-by-step isometric tour: a small website where each lesson is a diagram that builds up one piece per step, with plain-language text beside it.
+<h3 align="center">Turn any codebase or idea into an interactive visual tour.</h3>
 
-| Profile | Give it | You get |
-|---|---|---|
-| **code** | a GitHub repo or code folder | **Learn**: how the app works, part by part, with file paths. **Errors**: a health check, every error and warning at `file:line`. **Improve**: a load lab and the production pieces it's missing. Every finding has a **Fix prompt** to paste into your own AI agent, and a **Preview on map** of the result. |
-| **general** | anything else: a process, a product, a business, a concept | Story lessons that build the picture one piece at a time. |
+<p align="center">
+  <a href="https://github.com/Wasif0410/Visualize-anything/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Wasif0410/Visualize-anything/ci.yml?branch=main&label=tests"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
+  <a href="#install"><img alt="Claude Code skill" src="https://img.shields.io/badge/Claude%20Code-skill-d97757"></a>
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-8a63d2"></a>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#what-you-get">What you get</a> ·
+  <a href="#try-it-locally">Try it locally</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+<p align="center">
+  <img alt="A /visualize-anything tour: the app opened up, one piece at a time" src="docs/assets/tour-general.png" width="900">
+</p>
+
+**/visualize-anything** is a skill for AI coding agents. Give it a GitHub repo, or any topic, and it builds a small website that explains it step by step: an isometric diagram that grows one piece at a time, with plain-English notes beside it. Engineers and non-engineers can follow the same picture.
 
 ## Install
 
@@ -15,56 +35,76 @@ An agent skill that turns **anything** into an interactive, step-by-step isometr
 git clone https://github.com/Wasif0410/Visualize-anything ~/.claude/skills/visualize-anything
 ```
 
-Then, in any project: `/visualize-anything https://github.com/you/your-app` (or describe what you want visualized).
+Then, in any project:
 
-**Other agents (Codex, Cursor, …):** clone the repo anywhere and tell the agent to read and follow its `SKILL.md`.
+```text
+/visualize-anything https://github.com/you/your-app
+```
 
-What the agent does is in [`SKILL.md`](SKILL.md), [`profiles/code.md`](profiles/code.md) and [`profiles/general.md`](profiles/general.md).
+**Codex, Cursor and other agents:** clone the repo and ask your agent to follow [`SKILL.md`](SKILL.md).
 
-## Try the template
+## What you get
+
+### For a codebase
+
+<table>
+  <tr>
+    <td width="50%"><img alt="Errors: a health check of the whole app" src="docs/assets/tour-code-errors.png"></td>
+    <td width="50%"><img alt="Improve: what happens at 10,000 users" src="docs/assets/tour-code-improve.png"></td>
+  </tr>
+  <tr>
+    <td><b>Learn and Errors.</b> How your app works, part by part, then a health check with every problem at the exact line of code.</td>
+    <td><b>Improve.</b> Drag the number of users and watch where your app slows down, plus what it still needs for production.</td>
+  </tr>
+</table>
+
+Every problem comes with a ready-made prompt to fix it with your own AI agent, and a preview of the result on the map.
+
+<p align="center">
+  <img alt="The fix prompt for a problem" src="docs/assets/fix-prompt.png" width="760">
+</p>
+
+### For anything else
+
+A process, a product, a business, a concept: it researches the topic and tells it as a short story, one piece per step, with every fact sourced.
+
+```text
+/visualize-anything how a customer order moves through our warehouse
+```
+
+## Why it's nice
+
+- **One idea per step.** Nothing appears all at once.
+- **Clean by design.** Lines never cross through things, labels never cover them, and the view stays steady.
+- **Everything is drawn in code.** 25 hand-made models, no image files, light and dark themes, works on a phone.
+- **Checked before you see it.** Every lesson is validated, and every quoted line of code is checked against your repo.
+
+## Try it locally
 
 ```sh
+git clone https://github.com/Wasif0410/Visualize-anything
+cd Visualize-anything
 npm install
-npm run dev        # general profile sample (a bookstore): http://127.0.0.1:4340
-npm run dev:code   # code profile sample (ShopFast, a shop with deliberate flaws)
+npm run dev        # a sample tour about a bookstore
+npm run dev:code   # a sample tour of a small shop's codebase
 ```
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` / `npm run dev:code` | Dev server for the general / code profile (the profile is `VITE_PROFILE` in `.env`) |
-| `npm run validate` | Check every lesson (references, spacing, one new model per step, text length) and the code profile's `app-model.json` |
-| `npm test` | Unit tests: simulation, maps, fix prompts, camera, and every quoted code snippet against the repo (`TOUR_REPO_DIR=…`) |
-| `npm run verify` | Type check, validate, test, and build both profiles |
-| `npm run build` / `npm run build:code` | Static site in `dist/`, deployable anywhere |
+`npm run build` makes a static site you can host anywhere.
 
-Keyboard: `←` `→` step, `R` replay, `Space` pause, `Ctrl K` search. Every model is at `#/gallery`, one at 3× at `#/gallery/<kind>`.
+## Learn more
 
-## Docs
+- [`SKILL.md`](SKILL.md): what the agent does, step by step
+- [`DESIGN.md`](DESIGN.md): the design rules every tour follows
+- [`content/AUTHORING.md`](content/AUTHORING.md): writing lessons by hand
 
-| File | What's in it |
-| --- | --- |
-| [`SKILL.md`](SKILL.md) | The skill: pick a profile, set up, build, verify, hand back |
-| [`profiles/code.md`](profiles/code.md) | Reading a repo into `app-model.json`, findings with evidence, fix prompts, lessons per tab |
-| [`profiles/general.md`](profiles/general.md) | Facts first, then story lessons for any topic |
-| [`DESIGN.md`](DESIGN.md) | **The design criteria**: the look (measured numbers), camera, layout and line rules, motion, teaching, a checklist |
-| [`content/AUTHORING.md`](content/AUTHORING.md) | How to write a lesson: schema, shapes → models, limits |
-| [`content/MODELS.md`](content/MODELS.md) | How to build a model, with the spec for all 25 |
-| [`content/FACTS.md`](content/FACTS.md) | Facts template (general profile) |
-| [`PROMPT.md`](PROMPT.md) | A prompt for agents that can't install skills |
+## Contributing
 
-## How it works
+Ideas, bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-```
-lesson file (data) ──► arrange() ──► routeLesson() ──► <Scene> ──► <Model> per node
-src/content/<profile> src/lib/      src/svg/route.ts   src/svg/     src/svg/models/
-                       arrange.ts                       Scene.tsx
-```
+## Credits
 
-- **One template, two profiles.** `VITE_PROFILE` is fixed at build time, so a build contains only its profile's code and lessons. The code layer (`src/code/`) is lazy-loaded.
-- **Lessons are data** (`Lesson` in `src/types.ts`): nodes, edges and steps that add, focus, animate, badge, colour and set metrics.
-- **Code profile data** (`src/code/model/`): `app-model.json` (the analysed app), a documented load simulation, an automatic map of the whole app, and the fix-prompt builder.
-- **Tidy layout** (`src/lib/arrange.ts`) and **link routing** (`src/svg/route.ts`): rows and columns sized to the biggest model; A\* routing along the lanes so links never overlap and arrowheads stay visible.
-- **The scene** (`src/svg/Scene.tsx`): plain SVG in 2:1 isometric. The camera (`src/svg/camera.ts`) frames everything visible in 0.05 zoom steps up to 1.6× and holds still while new pieces still fit; focus dims the rest.
-- **Models** (`src/svg/models/`): 25 kinds, all code, built from four primitives in `src/svg/prims.tsx`.
+The look follows the isometric lessons of [designed-to-scale](https://designed-to-scale.vercel.app/). The codebase tour grew out of Blueprint, built at Terminal X26 in Toronto with [omer-chandna](https://github.com/omer-chandna).
 
-Built with Vite, React 19, TypeScript and JetBrains Mono. No three.js and no image assets.
+## License
+
+[MIT](LICENSE)
