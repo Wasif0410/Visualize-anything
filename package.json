@@ -40,8 +40,9 @@
     "check": "tsc --noEmit",
     "validate": "tsx scripts/validate.ts",
     "layout": "tsx scripts/layout.ts",
+    "numbers": "tsx scripts/numbers.ts",
     "test": "tsx --test test/*.test.ts",
-    "verify": "npm run check && npm run validate && npm run layout && npm test && vite build && vite build --mode code && vite build --mode overview && vite build --mode code-overview"
+    "verify": "npm run check && npm run validate && npm run layout && npm run numbers && npm test && vite build && vite build --mode code && vite build --mode overview && vite build --mode code-overview"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "5.3.0",
