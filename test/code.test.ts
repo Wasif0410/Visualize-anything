@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { AppModel } from "../src/code/model/types";
 import type { Lesson } from "../src/types";
@@ -11,6 +12,16 @@ import { countFindings, errorStatus, findingsOf } from "../src/code/model/derive
 import { appScene, layout } from "../src/code/model/toScene";
 import { buildFixPrompt } from "../src/code/model/fixPrompt";
 import { validateLesson } from "../src/lib/lessonState";
+
+/** Splits text into lines, ignoring Windows line endings (a CRLF checkout of the analysed repo must still match). */
+const linesOf = (text: string) => text.split(/\r?\n/);
+
+/** Mismatches between a quote and the file it claims to come from, starting at a 1-based line. */
+function quoteMismatches(root: string, file: string, line: number, quote: string): string[] {
+  const lines = linesOf(readFileSync(join(root, file), "utf8"));
+  return linesOf(quote).flatMap((q, k) =>
+    lines[line - 1 + k] === q ? [] : [`${file}:${line + k}: expected ${JSON.stringify(q)}, found ${JSON.stringify(lines[line - 1 + k])}`]);
+}
 
 const model = JSON.parse(readFileSync(join(import.meta.dirname, "../src/code/model/data/app-model.json"), "utf8")) as AppModel;
 const fix = (id: string) => model.fixes.find((f) => f.id === id)!;
@@ -119,9 +130,7 @@ test("every finding's evidence matches the sample codebase line for line", () =>
   const root = process.env.TOUR_REPO_DIR ?? join(import.meta.dirname, "fixtures/shopfast-demo");
   for (const f of model.findings) {
     if (!f.evidence) continue;
-    const lines = readFileSync(join(root, f.evidence.file), "utf8").split("\n");
-    const snippet = f.evidence.snippet.split("\n");
-    snippet.forEach((s, i) => assert.equal(lines[f.evidence!.line - 1 + i], s, `${f.id}: ${f.evidence!.file}:${f.evidence!.line + i}`));
+    assert.deepEqual(quoteMismatches(root, f.evidence.file, f.evidence.line, f.evidence.snippet), [], f.id);
   }
   for (const n of model.nodes) for (const file of n.files) assert.doesNotThrow(() => readFileSync(join(root, file)), `${n.id} cites missing ${file}`);
 });
@@ -137,12 +146,30 @@ test("every 'Under the hood' block that quotes the repo (label with file:line) m
         const ref = b.label.match(/([\w./-]+\.[a-z]+):(\d+)/);
         if (!ref) continue;
         quotes++;
-        const lines = readFileSync(join(root, ref[1]), "utf8").split("\n");
-        b.code.split("\n").forEach((q, k) => assert.equal(lines[Number(ref[2]) - 1 + k], q, `${lesson.id} step ${i + 1}: ${ref[1]}:${Number(ref[2]) + k}`));
+        assert.deepEqual(quoteMismatches(root, ref[1], Number(ref[2]), b.code), [], `${lesson.id} step ${i + 1}`);
       }
     }
   }
   assert.ok(quotes > 0, "the sample lessons quote the repo at least once");
+});
+
+test("quotes still match when the analysed repo was checked out with Windows (CRLF) line endings", () => {
+  const crlf = mkdtempSync(join(tmpdir(), "tour-crlf-"));
+  try {
+    for (const f of model.findings) {
+      if (!f.evidence) continue;
+      const src = readFileSync(join(import.meta.dirname, "fixtures/shopfast-demo", f.evidence.file), "utf8");
+      mkdirSync(dirname(join(crlf, f.evidence.file)), { recursive: true });
+      writeFileSync(join(crlf, f.evidence.file), src.replace(/\r?\n/g, "\r\n"));
+      assert.deepEqual(quoteMismatches(crlf, f.evidence.file, f.evidence.line, f.evidence.snippet), [], f.id);
+      assert.deepEqual(quoteMismatches(crlf, f.evidence.file, f.evidence.line, f.evidence.snippet.replace(/\n/g, "\r\n")), [], `${f.id} (CRLF quote)`);
+    }
+    // A real difference is still caught.
+    const f = model.findings.find((x) => x.evidence)!;
+    assert.equal(quoteMismatches(crlf, f.evidence!.file, f.evidence!.line, `${f.evidence!.snippet}x`).length, 1);
+  } finally {
+    rmSync(crlf, { recursive: true, force: true });
+  }
 });
 
 test("buildFixPrompt: every finding gets a prompt with the repo, the problem, where it is and how to check it", () => {
