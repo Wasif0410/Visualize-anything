@@ -28,7 +28,7 @@ The user can name either or both: `/visualize-anything code technical …`, `/vi
    - `.env`: `VITE_PROFILE=code` or `general`, and `VITE_DEPTH=overview` or `technical`.
    - `src/site.config.ts`: name, accent, title, credit. `index.html`: `<title>` and description.
    - Samples live in `src/content/<profile>/<depth>/`. Delete the other profile's folder and the other depth's folder. Keep the sample for your profile and depth open as a reference until your content replaces it.
-3. `npm install`, then `npm run dev` (http://127.0.0.1:4340) to see the sample before you change anything.
+3. `npm install`. Learn the sample from its files, not by opening it in a browser. Start `npm run dev` (http://127.0.0.1:4340) only at the end, for the user.
 
 ## 2. Build the content
 
@@ -40,12 +40,12 @@ Follow your profile file. It covers research, the facts or the app model, lesson
   - **technical**: teach, don't just describe. The problem, how it works, a concrete case where it goes wrong, the fix, its trade-off, an insight experienced engineers would add, and a recap. Use the real terms, define them, and show the working behind every number. Put the exact code or calculation in **Under the hood**.
   - Either way, levels climb Beginner → Intermediate → Advanced.
 - Only state facts you can point to (a source for general, a file and line for code). General technical knowledge goes under **Concepts** in `content/FACTS.md`, with a source.
-- Need an object the 25 models don't cover? Follow [content/MODELS.md](content/MODELS.md) and check it at `#/gallery/<kind>`.
+- Use the 25 models. A new one is only worth it when the user asks for it: follow [content/MODELS.md](content/MODELS.md) and ask the user to look at it at `#/gallery/<kind>`.
 
 ## 3. Verify (don't skip)
 
 1. `npm run verify`: type check, lesson checks (each depth's shape and the level ladder), model checks, unit tests, the builds. All must pass.
-2. Step through **every** lesson in the browser, in light and dark mode and at phone width. Look for overlapping lines, arrows pointing the wrong way, labels covering things, steps that add more than one new piece, and anything you can't read. **Hand this walkthrough to the cheapest model you can, not your own context** (see [The browser check](#the-browser-check)): it is the most expensive part of a run, because every screenshot stays in the conversation and is re-read on every later turn.
+2. Layout: `npm run verify` includes `npm run layout`, which lays out every step of every lesson at desktop and phone size from the same code the browser draws with, in about a second. It fails on a link drawn through a model, labels on top of each other, or a step cut off on desktop, and warns when a step is cut off on a phone or crowded enough to shrink its labels. Fix the errors; fix the warnings by showing fewer models at once or moving them closer. **No screenshots and no browser walkthroughs:** they are slow and the most expensive thing a run can do.
 3. Code profile: `TOUR_REPO_DIR=<path to the repo> npm test` proves every quoted snippet (findings and Under the hood) matches the real file line for line.
 4. Reread each lesson as its reader. Overview: could someone outside the field retell the story afterwards? Technical: do the case, the trade-off and the insight say something an engineer couldn't have guessed? If not, fix it before handing it back.
 
@@ -61,26 +61,5 @@ Keep the expensive thinking (reading the repo or the research, finding the probl
 |---|---|
 | Reading, findings, lesson plans, final review | You |
 | Writing a lesson or model from a tight spec (big tours only: its facts, its nodes, its step plan) | A subagent on `sonnet` |
-| The browser check | A subagent on `haiku` |
 
 Review every result yourself before showing the user.
-
-### The browser check
-
-Start the dev server yourself (`npm run dev`) and make sure the browser window or pane is visible: a hidden one pauses animation, so the camera never settles and boxes look cut off at the edge. Then start one `haiku` subagent with a brief like the one below. Fill in the URL and list each lesson's route with its number of steps. After the first pass, list only the lessons you changed. Don't take screenshots in your own context while it runs.
-
-```text
-Check a tour site at <URL> for visual problems. Report text only; never paste screenshots or images into your reply.
-Lessons (route, number of steps):
-- #/learn/<lesson-id> (<n> steps)
-- ...
-For each lesson, open <URL>/<route>/1 through <URL>/<route>/<n> and take a screenshot of each step:
-1. in light theme at desktop width (1280x800),
-2. in dark theme (the top-bar button labelled "Switch to dark theme"),
-3. at phone width (390x844), light theme.
-After each page load or step change, wait 2 seconds before the screenshot so the camera finishes moving. Before reporting something cut off at the edge, wait 2 more seconds and check again.
-Look for: lines or arrows crossing through boxes, arrows pointing the wrong way, labels covering other labels or boxes, text cut off or too faint to read, a step adding more than one new box, anything off screen or scrolling sideways. Step names shortened with "…" in the step bar are normal; don't report them.
-Reply with one line per problem: route/step | theme or width | what is wrong and where. If a lesson has no problems, write "<route>: OK". Nothing else.
-```
-
-Fix what it reports, then confirm each fix yourself with one screenshot of that step only. Haiku can miss subtle problems, so still look at the first step and the last step of each new lesson yourself.
