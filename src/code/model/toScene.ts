@@ -132,7 +132,7 @@ export function appScene(model: Pick<AppModel, "analysisId" | "repo" | "nodes" |
     title: model.repo.name,
     summary: `The ${model.repo.name} app, drawn from its code.`,
     minutes: 1,
-    level: "Overview",
+    level: "Beginner",
     learn: [],
     nodes,
     edges,

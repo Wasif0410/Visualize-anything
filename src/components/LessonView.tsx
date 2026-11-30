@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Chapter, Lesson, Step, StepTag } from "../types";
+import type { Chapter, Deeper, Lesson, Step, StepTag } from "../types";
 import { Scene } from "../svg/Scene";
 import { Icon } from "../scene/icons";
 import { viewAt } from "../lib/lessonState";
@@ -19,18 +19,30 @@ interface Props {
 }
 
 const TAG_CLASS: Record<StepTag, string> = {
-  overview: "overview", today: "today", "how it works": "how", security: "security", problem: "problem",
-  solution: "solution", quality: "quality", planned: "planned", partner: "partner",
+  overview: "overview", problem: "problem", "how it works": "how", solution: "solution", security: "security",
+  partner: "partner", quality: "quality", case: "case", "trade-off": "tradeoff", insight: "insight",
+  today: "today", planned: "planned", recap: "recap",
 };
 const TAG_LABEL: Record<StepTag, string> = {
-  overview: "overview", today: "today", "how it works": "technique", security: "security", problem: "problem",
-  solution: "solution", quality: "quality", planned: "planned", partner: "partner",
+  overview: "overview", problem: "problem", "how it works": "technique", solution: "solution", security: "security",
+  partner: "partner", quality: "quality", case: "case", "trade-off": "trade-off", insight: "insight",
+  today: "today", planned: "planned", recap: "recap",
 };
+/** Whether "Under the hood" starts open: remembered per browser, so engineers who open it once keep it open. */
+const DEEPER_KEY = "va:deeper-open";
+function readDeeperOpen(): boolean {
+  try { return localStorage.getItem(DEEPER_KEY) === "1"; } catch { return false; }
+}
+function saveDeeperOpen(open: boolean) {
+  try { localStorage.setItem(DEEPER_KEY, open ? "1" : "0"); } catch { /* storage blocked: still works for this visit */ }
+}
 const LEGEND = { request: "request", response: "response", secure: "secure", event: "event" } as const;
 
 export function LessonView({ lesson, chapter, lessonIndexInChapter, step, onStep, hasNext, onNextLesson, reducedMotion, aside }: Props) {
   const [playing, setPlaying] = useState(true);
   const [replay, setReplay] = useState(0);
+  const [deeperOpen, setDeeperOpen] = useState(readDeeperOpen);
+  const toggleDeeper = (open: boolean) => { setDeeperOpen(open); saveDeeperOpen(open); };
   const view = useMemo(() => viewAt(lesson, step), [lesson, step]);
   const prev = useMemo(() => (step > 0 ? viewAt(lesson, step - 1).visible : new Set<string>()), [lesson, step]);
   const fresh = useMemo(() => new Set([...view.visible].filter((id) => !prev.has(id))), [view, prev]);
@@ -141,6 +153,8 @@ export function LessonView({ lesson, chapter, lessonIndexInChapter, step, onStep
           nextLabel={isLast ? (hasNext ? "Next lesson" : "Start over") : lesson.steps[step + 1].short}
           onBack={() => step > 0 && onStep(step - 1)}
           onNext={() => (isLast ? onNextLesson() : onStep(step + 1))}
+          deeperOpen={deeperOpen}
+          onDeeper={toggleDeeper}
         />
         <section className="learn" aria-labelledby="learn-title">
           <h2 id="learn-title">You'll learn</h2>
@@ -159,8 +173,9 @@ export function LessonView({ lesson, chapter, lessonIndexInChapter, step, onStep
   );
 }
 
-function StepPanel({ step, index, total, nextLabel, onBack, onNext }: {
+function StepPanel({ step, index, total, nextLabel, onBack, onNext, deeperOpen, onDeeper }: {
   step: Step; index: number; total: number; nextLabel: string; onBack: () => void; onNext: () => void;
+  deeperOpen: boolean; onDeeper: (open: boolean) => void;
 }) {
   return (
     <section className="panel" aria-live="polite">
@@ -186,6 +201,7 @@ function StepPanel({ step, index, total, nextLabel, onBack, onNext }: {
             <ul>{step.changes.map((c, i) => <li key={i}><RichText text={c} /></li>)}</ul>
           </div>
         )}
+        {step.deeper && <UnderTheHood deeper={step.deeper} open={deeperOpen} onToggle={onDeeper} />}
       </div>
       <div className="panel__nav">
         <button className="btn" onClick={onBack} disabled={index === 0}>← Back</button>
@@ -193,6 +209,24 @@ function StepPanel({ step, index, total, nextLabel, onBack, onNext }: {
       </div>
       <div className="keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> step · <kbd>R</kbd> replay · <kbd>Space</kbd> pause</div>
     </section>
+  );
+}
+
+/** The optional technical layer of a step: the exact mechanism, the code, the numbers. */
+function UnderTheHood({ deeper, open, onToggle }: { deeper: Deeper; open: boolean; onToggle: (open: boolean) => void }) {
+  return (
+    <details className="deeper" open={open} onToggle={(e) => { const now = e.currentTarget.open; if (now !== open) onToggle(now); }}>
+      <summary><Icon name="code" size={13} /><span>Under the hood</span></summary>
+      <div className="deeper__body">
+        {deeper.text?.map((p, i) => <p key={i}><RichText text={p} /></p>)}
+        {deeper.code?.map((b, i) => (
+          <figure key={i} className="deeper__code">
+            <figcaption>{b.label}</figcaption>
+            <pre><code>{b.code}</code></pre>
+          </figure>
+        ))}
+      </div>
+    </details>
   );
 }
 

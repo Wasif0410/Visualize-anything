@@ -5,7 +5,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Chapter, Lesson } from "../src/types";
+import type { Chapter, Lesson, Level, StepTag } from "../src/types";
 import type { AppModel } from "../src/code/model/types";
 import { validateLesson, viewAt } from "../src/lib/lessonState";
 import { arrange, GAP } from "../src/lib/arrange";
@@ -13,6 +13,9 @@ import { faceLabelled, footprint, modelFor } from "../src/lib/modelKind";
 
 // One folder per profile and mode (see src/content/index.ts). A folder that doesn't exist is skipped.
 const FOLDERS = ["general/learn", "code/learn", "code/errors", "code/improve"] as const;
+const LEVELS: Level[] = ["Beginner", "Intermediate", "Advanced"];
+/** Steps that explain the mechanism. A lesson needs at least two. */
+const EXPLAIN: StepTag[] = ["how it works", "solution", "security", "partner", "quality"];
 const lessons: Lesson[] = [];
 const chapterIds = new Set<string>();
 const problems: string[] = [];
@@ -40,6 +43,15 @@ for (const folder of FOLDERS) {
   for (const c of chapters) for (const id of c.lessons) {
     chapterIds.add(id);
     if (!here.has(id)) problems.push(`${folder}/chapters.ts: lists "${id}" but there is no ${folder}/${id}.ts`);
+  }
+  // Learn tabs are a ladder: in chapter order, a lesson never assumes less than the one before it.
+  if (folder.endsWith("/learn")) {
+    const order = chapters.flatMap((c) => c.lessons).map((id) => lessons.find((l) => l.id === id && here.has(id))).filter((l) => l !== undefined);
+    for (let i = 1; i < order.length; i++) {
+      if (LEVELS.indexOf(order[i].level) < LEVELS.indexOf(order[i - 1].level)) {
+        problems.push(`${folder}: "${order[i].id}" (${order[i].level}) comes after "${order[i - 1].id}" (${order[i - 1].level}); order Learn lessons Beginner → Intermediate → Advanced`);
+      }
+    }
   }
 }
 
@@ -106,12 +118,39 @@ for (const l of lessons) {
     const fresh = (s.add ?? []).filter((id) => solidIds.has(id) && !before.has(id));
     if (fresh.length > 1) problems.push(`${where}: adds ${fresh.length} new nodes (${fresh.join(", ")}); introduce one at a time`);
     if (s.callout && s.callout.text.length > 170) problems.push(`${where}: callout > 170 chars`);
-    if (s.callout && s.callout.text.length > 200) problems.push(`${where}: callout > 200 chars`);
-    const text = [s.title, ...s.body, s.callout?.text ?? "", ...(s.changes ?? [])].join(" ");
+    if (s.deeper) {
+      const d = s.deeper;
+      if (!d.text?.length && !d.code?.length) problems.push(`${where}: "deeper" is empty`);
+      if ((d.text?.length ?? 0) > 2) problems.push(`${where}: deeper has ${d.text!.length} paragraphs (max 2)`);
+      d.text?.forEach((p, k) => p.length > 320 && problems.push(`${where}: deeper paragraph ${k + 1} is ${p.length} chars (max 320)`));
+      if ((d.code?.length ?? 0) > 2) problems.push(`${where}: deeper has ${d.code!.length} code blocks (max 2)`);
+      d.code?.forEach((b, k) => {
+        const lines = b.code.split("\n");
+        if (!b.label.trim()) problems.push(`${where}: deeper code block ${k + 1} needs a label`);
+        if (b.label.length > 60) problems.push(`${where}: deeper code label ${k + 1} > 60 chars`);
+        if (lines.length > 12) problems.push(`${where}: deeper code block ${k + 1} has ${lines.length} lines (max 12)`);
+        lines.forEach((x, n) => x.length > 100 && problems.push(`${where}: deeper code block ${k + 1} line ${n + 1} is ${x.length} chars (max 100)`));
+      });
+    }
+    const text = [s.title, ...s.body, s.callout?.text ?? "", ...(s.changes ?? []), ...(s.deeper?.text ?? [])].join(" ");
     const m = text.match(BANNED);
     if (m) problems.push(`${where}: wording "${m[0]}" (overclaims; see BANNED in scripts/validate.ts)`);
     if (i > 0 && !s.add && !s.focus && !s.flows && !s.badges && !s.metrics && !s.status) warn.push(`${where}: changes nothing in the scene`);
   });
+  // The arc (content/AUTHORING.md, "The arc"): what makes a lesson teach rather than just describe.
+  const tags = l.steps.map((s) => s.tag);
+  const count = (t: StepTag) => tags.filter((x) => x === t).length;
+  if (tags[0] !== "problem" && tags[0] !== "overview") problems.push(`${l.id}: open with a "problem" or "overview" step (step 1 is "${tags[0]}")`);
+  if (tags.at(-1) !== "recap") problems.push(`${l.id}: end with a "recap" step`);
+  if (count("recap") > 1) problems.push(`${l.id}: only the last step is a "recap"`);
+  if (tags.filter((t) => EXPLAIN.includes(t)).length < 2) problems.push(`${l.id}: needs at least 2 steps that explain how it works (${EXPLAIN.join(", ")})`);
+  for (const t of ["case", "trade-off", "insight"] as const) {
+    if (count(t) < 1) problems.push(`${l.id}: needs a "${t}" step (see "The arc" in content/AUTHORING.md)`);
+  }
+  const ticked = viewAt(l, l.steps.length - 1).ticks;
+  l.learn.forEach((item, k) => !ticked.has(k) && problems.push(`${l.id}: learn item ${k + 1} ("${item}") is never ticked`));
+  const deep = l.steps.filter((s) => s.deeper).length;
+  if (deep < 1) problems.push(`${l.id}: give at least one step an "Under the hood" section (step.deeper)`);
   // Label overlaps are resolved live in the scene (src/svg/Scene.tsx), so they are not checked here.
   if (!l.steps.some((s) => s.flows?.length)) warn.push(`${l.id}: no animated flows at all`);
 }
