@@ -122,6 +122,7 @@ At both depths:
 - [ ] `npm run validate` prints 0 errors, and `npm run check` passes
 - [ ] Overview: someone outside the field could retell each story. Technical: every lesson has a case, a trade-off and an insight a reader couldn't have guessed
 - [ ] `npm run layout` prints 0 errors (every step, at desktop and phone size)
+- [ ] `npm run numbers` prints 0 errors, and every number it lists is in the sources or fixed
 - [ ] No overlapping lines, no hidden or contradictory arrowheads, no label on top of anything
 - [ ] Every step changes the scene; each adds at most one new model
 - [ ] The scene is big and everything shown is in view

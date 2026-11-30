@@ -127,4 +127,7 @@ These are the design rules that matter for lessons (the full design, for buildin
 npm run validate   # must print 0 error(s)
 npm run check      # TypeScript
 npm run layout     # every step at desktop and phone size: no lines through models, no labels on top of each other, nothing cut off
+npm run numbers    # every written sum adds up; lists numbers not found in FACTS.md, app-model.json or the plan
 ```
+
+Write the working of a number as a sum (`50 queries × 4 ms = 200 ms`) so `npm run numbers` can check it. A number in plain prose ("1.7 times the load") can't be checked by code, so recompute it yourself.

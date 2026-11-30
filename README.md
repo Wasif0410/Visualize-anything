@@ -48,6 +48,13 @@ Then, in any project:
 
 **Codex, Cursor and other agents:** clone the repo and ask your agent to follow [`SKILL.md`](SKILL.md).
 
+### What it needs, and what a run costs
+
+- **Node.js 20.19 or newer** and npm. The tour is a small Vite + React site with its own dependencies.
+- **Claude Code.** One Opus subagent reads your code and plans the tour; Sonnet builds it. Without Opus access, Sonnet plans too.
+- **Your repo is only read.** The tour is written to a new folder next to it (`../<name>-tour`).
+- **Time and cost:** a technical tour of a small Next.js app takes about 15 minutes, and about $6 at API prices. Bigger codebases take longer and cost more. On a Claude subscription, a run counts toward your usage limits instead.
+
 ## What you get
 
 ### For a codebase
@@ -83,8 +90,8 @@ A process, a product, a business, a concept: it researches the topic and tells i
 - **Plain words, with the detail one click away.** An optional "Under the hood" panel holds the exact code and the maths for engineers.
 - **One idea per step.** Nothing appears all at once.
 - **Clean by design.** Lines never cross through things, labels never cover them, and the view stays steady.
-- **Everything is drawn in code.** 25 hand-made models, no image files, light and dark themes, works on a phone.
-- **Checked before you see it.** Every lesson is validated, and every quoted line of code is checked against your repo.
+- **Everything is drawn in code.** 25 hand-made models, no image files, light and dark themes. Best on a laptop; on a phone, pinch to zoom into the diagram.
+- **Checked before you see it.** Every lesson is validated, every quoted line of code is checked against your repo, and every written sum is recomputed.
 
 ## Try it locally
 

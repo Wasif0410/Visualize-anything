@@ -13,6 +13,7 @@ You build a tour: a Vite + React site where each lesson is an isometric diagram 
 - **You build from the plan** (this skill runs on `sonnet`): the data, the lessons, the fixes.
 - **Code does the checking:** `npm run verify` checks the rules, the facts, every quoted line and the layout of every step. No screenshots and no browser walkthroughs: they are slow and the most expensive thing a run can do.
 - In Claude Code, a subagent's model is the Agent tool's `model` parameter. Other agents: do each part yourself.
+- **No Opus?** If the `opus` subagent can't start (the plan or key doesn't include it), run the same planner brief with `model: "sonnet"` and tell the user the plan came from Sonnet. Everything else stays the same.
 
 ## 0. Pick the profile and the depth
 
@@ -40,13 +41,13 @@ Subject: <repo path or URL, or the topic and the user's sources>. Profile: <code
 Read: <this folder>/profiles/<profile>.md (the "Read" / "Facts first" and "Plan" parts) and <this folder>/content/AUTHORING.md (lesson shape and limits only).
 Then read the subject: for code, the README, manifests, entry points, routes, data layer, config and CI; for general, the sources and the concepts behind them.
 <tour>/PLAN.md, for the builder, must have:
-- Code: parts (id, kind, files, health), flows (from, to, label, callsPerRequest, mainPath), and every finding: type, severity, title, file, 1-based line, the exact snippet copied from that line, whatItIs, whyItMatters, a specific howToFix, and the fix (summary, filesChanged). Only problems you can point to at a line you read.
+- Code: parts (id, kind, files, health), flows (from, to, label, latencyMs, callsPerRequest, mainPath; callsPerRequest is a whole number, at least 1: N for a loop of N, and 1 for a call only some requests make, such as a cache miss, with how often in the label), and every finding: type, severity, title, file, 1-based line, the exact snippet copied from that line, whatItIs, whyItMatters, a specific howToFix, and the fix (summary, filesChanged). Only problems you can point to at a line you read.
 - General: the facts, one per line, each with its source.
 - Concepts (both): the general knowledge the lessons teach, one per line, each with a source.
 - The lesson list: per tab, in order: id, title, level, findingId (code).
 Then one file per tab, <tour>/plan/<tab>.md (learn, errors, improve; general: learn only), each complete on its own so its writer reads nothing else:
 - each lesson: id, title, level, findingId (code), summary, the 3-5 learn items, the nodes (id, shape, icon, label, size, tone, rough x/y) and edges, and one line per step: tag, what appears, the point it makes, any number with its working;
-- every fact, concept (with its source), finding (file:line and exact snippet) and model number those lessons use, copied in, not referred to.
+- every fact, concept (with its source), finding (file:line and exact snippet) and model number those lessons use, copied in, not referred to; every derived number written as its sum (`50 × 4 ms = 200 ms`).
 ```
 
 Read PLAN.md once. If something is missing or a finding has no exact line, send it back to the planner rather than inventing it.
@@ -62,7 +63,8 @@ Follow your profile file's build parts, from PLAN.md:
 Write the <tab> lessons of a /visualize-anything tour in <tour>. Read only: <tour>/plan/<tab>.md (your lessons and every fact they use), <tour>/content/AUTHORING.md, and one reference lesson: <tour>/src/content/<profile>/<depth>/<tab>/<a sample lesson>.ts.
 Don't read the validator, the tests, the engine or other tabs' files, and don't change app-model.json, FACTS.md or other tabs' files.
 Write one file per lesson in src/content/<profile>/<depth>/<tab>/, list them in that folder's chapters.ts, and delete that folder's sample lessons.
-Then run `npm run validate` and `npm run layout` in <tour> and fix every error in your files from the messages alone. Reply with each lesson's id and step count, and anything in the plan you couldn't follow.
+Write every derived number as its sum (`50 × 4 ms = 200 ms`), and describe the code exactly as the plan's findings do.
+Then run `npm run validate`, `npm run layout` and `npm run numbers` in <tour> and fix every error in your files from the messages alone. Reply with each lesson's id and step count, and anything in the plan you couldn't follow.
 ```
 
   Check what each returns against its plan file.
@@ -71,9 +73,13 @@ Then run `npm run validate` and `npm run layout` in <tour> and fix every error i
 ## 4. Verify (code only)
 
 In the tour folder:
-1. `npm run verify`: type check; the lesson rules (depth shape, levels, limits); every fact sourced; every finding has its lesson; the layout of every step at desktop and phone size (`npm run layout`); unit tests; the builds. All must pass. Layout warnings: show fewer models at once or move them closer.
+1. `npm run verify`: type check; the lesson rules (depth shape, levels, limits); every fact sourced; every finding has its lesson; the layout of every step at desktop and phone size (`npm run layout`); every written sum (`npm run numbers`); unit tests; the builds. All must pass. Layout warnings: show fewer models at once or move them closer.
 2. Code: `TOUR_REPO_DIR=<path to the repo> npm test` proves every quoted snippet matches the repo line for line, and every `file:line` a lesson names exists.
-3. Reread each lesson as its reader once. Overview: could someone outside the field retell it? Technical: do the case, the trade-off and the insight say something an engineer couldn't have guessed?
+3. **Check the facts. Don't skip this:** in past runs it is where the remaining mistakes were, and code can't catch them.
+   - Each number `npm run numbers` lists as not in the sources: find it in the plan's working, or fix or remove it.
+   - Each number written in prose ("1.7 times the load", "9 times slower"): recompute it from the numbers it comes from.
+   - Each lesson that names a finding: does it describe the code the way the finding does (what is sent, what throws, what happens next)? Do two lessons ever say different things about the same code?
+4. Reread each lesson as its reader once. Overview: could someone outside the field retell it? Technical: do the case, the trade-off and the insight say something an engineer couldn't have guessed?
 
 ## 5. Preview and hand back
 
