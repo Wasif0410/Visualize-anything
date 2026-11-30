@@ -51,9 +51,14 @@ Then, in any project:
 ### What it needs, and what a run costs
 
 - **Node.js 20.19 or newer** and npm. The tour is a small Vite + React site with its own dependencies.
-- **Claude Code.** One Opus subagent reads your code and plans the tour; Sonnet builds it. Without Opus access, Sonnet plans too.
+- **Claude Code.** A planner subagent reads your code and plans the tour, and the lessons are written from that plan.
 - **Your repo is only read.** The tour is written to a new folder next to it (`../<name>-tour`).
-- **Time and cost:** a technical tour of a small Next.js app takes about 15 minutes, and about $6 at API prices. Bigger codebases take longer and cost more. On a Claude subscription, a run counts toward your usage limits instead.
+- **Time and cost, your pick.** Before it starts, the skill counts your code and asks which plan to use, with an estimate for each:
+  - **Balanced** (recommended): Opus plans, Sonnet writes. A small Next.js app took about 15 minutes and $6 at API prices.
+  - **Budget**: Opus plans, Haiku writes. About $4, the same findings, but more factual slips in the lessons.
+  - **No Opus**: Sonnet does both.
+
+  Bigger codebases take longer and cost more. On a Claude subscription, a run counts toward your usage limits instead. Name a plan to skip the question: `/visualize-anything <repo> technical budget`.
 
 ## What you get
 
